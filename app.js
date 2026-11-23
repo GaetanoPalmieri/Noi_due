@@ -101,19 +101,37 @@ function seedState(){
 
 /* ---------------- State load/save ---------------- */
 const TRASH_MAX_ITEMS = 100;
+/* v1.50.0 — Storico acquisti e cose fatte: fino a 1500 per lista (prima 400, cioè 3-4 mesi di spesa settimanale). */
+const LOG_MAX = 1500;
+const CORRUPT_KEY = "noidue_v1_corrotto"; // v1.50.0 — vedi load()
+let loadRecovering = false, loadFailed = false, corruptSaved = true;
+
 const TRASH_RETENTION_DAYS = 90;
 const BACKUP_WARNING_DAYS = 30;
 let balanceCache = new Map();
 let state = load();
 let balancesHidden = false; // v1.42.0: cifre visibili di default (si nascondono con l'occhio)
+/* v1.50.0 — Dati del telefono illeggibili: prima l'app ripartiva vuota senza dire niente e alla prima modifica
+   la sincronizzazione mandava i dati vuoti anche all'altro telefono. Ora il testo originale resta in
+   "noidue_v1_corrotto", compare un avviso e la sincronizzazione riscarica la copia online prima di inviare qualcosa. */
 function load(){
+  let raw=null;
   try{
-    const raw = localStorage.getItem(STORAGE_KEY);
+    raw = localStorage.getItem(STORAGE_KEY);
     if(!raw) return seedState();
     const parsed = JSON.parse(raw);
-    if(!parsed.accounts || !parsed.categories) return seedState();
+    if(!parsed || typeof parsed!=="object" || !parsed.accounts || !parsed.categories) throw new Error("formato non valido");
     return migrate(parsed);
-  }catch(e){ return seedState(); }
+  }catch(e){
+    console.error("Dati locali non leggibili",e);
+    loadRecovering = true; loadFailed = true;
+    if(raw){ try{ localStorage.setItem(CORRUPT_KEY, raw); }catch(x){ corruptSaved = false; } }
+    try{ // la sincronizzazione considera questo telefono "nuovo": prima scarica, poi invia
+      const mk="suite_sync_meta_noidue", m=JSON.parse(localStorage.getItem(mk)||"null");
+      if(m){ m.linked=false; m.dirty=false; m.remoteAt=null; localStorage.setItem(mk,JSON.stringify(m)); }
+    }catch(x){}
+    return seedState();
+  }
 }
 function migrate(parsed){
   // Aggiunge le macrocategorie a stati salvati prima della loro introduzione.
@@ -143,6 +161,8 @@ function migrate(parsed){
   delete parsed.templates;
   return parsed;
 }
+/* v1.51.0 — F8: lo scontrino è facoltativo; se non è una foto valida o un riferimento "idb:" non c'è proprio (undefined). */
+function cleanReceipt(v){ const s=String(v||""); if(/^idb:[\w-]{1,120}$/.test(s)) return s; if(/^data:image\/(jpeg|png|webp);base64,/.test(s)&&s.length<600000) return s; return undefined; }
 function sanitizeLoadedState(data){
   const text=(value,max=240)=>String(value ?? "").slice(0,max);
   const id=value=>text(value,120);
@@ -154,7 +174,7 @@ function sanitizeLoadedState(data){
   if(data.mainAccountId && !data.accounts.some(a=>a.id===data.mainAccountId)) data.mainAccountId=null;
   data.macroCategories=(Array.isArray(data.macroCategories)?data.macroCategories:[]).map(m=>({...m,id:id(m.id),name:text(m.name,120),emoji:text(m.emoji,12),color:safeColor(m.color,PALETTE[0]),kind:m.kind==="income"?"income":"expense",budget:m.budget==null?null:amount(m.budget)}));
   data.categories=(Array.isArray(data.categories)?data.categories:[]).map(c=>({...c,id:id(c.id),name:text(c.name,120),emoji:text(c.emoji,12),color:safeColor(c.color,PALETTE[0]),kind:c.kind==="income"?"income":"expense",budget:c.budget==null?null:amount(c.budget),macroCategoryId:c.macroCategoryId==null?null:id(c.macroCategoryId)}));
-  data.transactions=(Array.isArray(data.transactions)?data.transactions:[]).map(t=>({...t,id:id(t.id),date:date(t.date,todayISO()),amount:amount(t.amount),type:["income","expense","transfer"].includes(t.type)?t.type:"expense",name:text(t.name,160),note:text(t.note,500),categoryId:t.categoryId==null?null:id(t.categoryId),accountId:t.accountId==null?null:id(t.accountId),toAccountId:t.toAccountId==null?null:id(t.toAccountId),recurringId:t.recurringId==null?undefined:id(t.recurringId),plannedId:t.plannedId==null?undefined:id(t.plannedId)}));
+  data.transactions=(Array.isArray(data.transactions)?data.transactions:[]).map(t=>({...t,id:id(t.id),date:date(t.date,todayISO()),amount:amount(t.amount),type:["income","expense","transfer"].includes(t.type)?t.type:"expense",name:text(t.name,160),note:text(t.note,500),categoryId:t.categoryId==null?null:id(t.categoryId),accountId:t.accountId==null?null:id(t.accountId),toAccountId:t.toAccountId==null?null:id(t.toAccountId),recurringId:t.recurringId==null?undefined:id(t.recurringId),plannedId:t.plannedId==null?undefined:id(t.plannedId),receipt:cleanReceipt(t.receipt)}));
   const freqs=new Set(["weekly","monthly","bimonthly","quarterly","semiannual","yearly"]);
   data.recurring=(Array.isArray(data.recurring)?data.recurring:[]).map(r=>({...r,id:id(r.id),name:text(r.name,160),note:text(r.note,500),amount:amount(r.amount),type:r.type==="income"?"income":"expense",categoryId:r.categoryId==null?null:id(r.categoryId),accountId:r.accountId==null?null:id(r.accountId),freq:freqs.has(r.freq)?r.freq:"monthly",startDate:date(r.startDate,todayISO()),nextDate:date(r.nextDate,date(r.startDate,todayISO())),endDate:date(r.endDate,""),active:r.active!==false,maxOccurrences:Number.isFinite(Number(r.maxOccurrences))&&Number(r.maxOccurrences)>0?Math.floor(Number(r.maxOccurrences)):null}));
   data.planned=(Array.isArray(data.planned)?data.planned:[]).map(p=>({...p,id:id(p.id),name:text(p.name,160),note:text(p.note,500),amount:amount(p.amount),type:p.type==="income"?"income":"expense",categoryId:p.categoryId==null?null:id(p.categoryId),accountId:p.accountId==null?null:id(p.accountId),date:date(p.date,todayISO()),recurringId:p.recurringId==null?undefined:id(p.recurringId)}));
@@ -197,7 +217,7 @@ const PhotoStore=(()=>{
     pending.add(key);
     S.downloadPhoto(`coppia/${S.coupleId}/${key}.jpg`).then(blob=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=rej; r.readAsDataURL(blob); }))
       .then(data=>{ cache.set(key,data); return tx("readwrite",st=>st.put(data,key)).catch(()=>{}); })
-      .then(()=>{ markUploaded(key); if(typeof listDetailRefresh==="function") listDetailRefresh(); })
+      .then(()=>{ markUploaded(key); if(typeof listDetailRefresh==="function") listDetailRefresh(); try{ document.dispatchEvent(new CustomEvent("nd-photo",{detail:key})); }catch(e){} }) // v1.51.0 — anche per gli scontrini
       .catch(()=>failed.add(key)).finally(()=>pending.delete(key));
   }
   return {
@@ -212,22 +232,32 @@ const PhotoStore=(()=>{
 })();
 function photoSrc(ref){ return PhotoStore.src(ref); }
 function allListItems(s){ return (s?.lists||[]).flatMap(l=>l.items||[]); }
+/* v1.51.0 — F8: foto dello scontrino sui movimenti (campo facoltativo "receipt", come "photo" degli articoli: nei dati resta
+   solo "idb:<id>", la foto sta in IndexedDB e, con la sincronizzazione, nello stesso spazio Supabase Storage delle foto
+   delle liste). Questa funzione elenca tutti i "portatori" di foto: articoli (photo), movimenti e movimenti nel cestino
+   (receipt). Così caricamento, pulizia, backup e invio trattano allo stesso modo le due cose. */
+function photoHolders(s){
+  const out=allListItems(s).map(o=>({o,f:"photo"}));
+  (s?.transactions||[]).forEach(t=>{ if(t&&t.receipt) out.push({o:t,f:"receipt"}); });
+  (s?.trash||[]).forEach(e=>{ if(e&&e.data&&e.data.receipt) out.push({o:e.data,f:"receipt"}); });
+  return out;
+}
 /* Sposta in IndexedDB le foto ancora salvate dentro i dati (nuove, importate o di versioni precedenti). */
 function offloadPhotos(){
   if(!PhotoStore.available) return;
-  allListItems(state).forEach(it=>{
-    if(!/^data:image\//.test(String(it.photo||""))) return;
-    const key=uid(), data=it.photo;
-    it.photo="idb:"+key;
+  photoHolders(state).forEach(({o,f})=>{
+    if(!/^data:image\//.test(String(o[f]||""))) return;
+    const key=uid(), data=o[f];
+    o[f]="idb:"+key;
     PhotoStore.put(key,data).catch(()=>{ // IndexedDB non disponibile: la foto torna nei dati
-      allListItems(state).forEach(x=>{ if(x.photo==="idb:"+key) x.photo=data; }); safeSetLocalStorage(STORAGE_KEY, JSON.stringify(state));
+      photoHolders(state).forEach(h=>{ if(h.o[h.f]==="idb:"+key) h.o[h.f]=data; }); safeSetLocalStorage(STORAGE_KEY, JSON.stringify(state));
     });
   });
 }
 /* Copia dei dati con le foto dentro (per backup e confronti). */
 function stateWithPhotos(s){
   const c=JSON.parse(JSON.stringify(s));
-  allListItems(c).forEach(it=>{ if(String(it.photo||"").startsWith("idb:")) it.photo=PhotoStore.data(it.photo)||""; });
+  photoHolders(c).forEach(({o,f})=>{ if(String(o[f]||"").startsWith("idb:")) o[f]=PhotoStore.data(o[f])||(f==="receipt"?o[f]:""); }); // scontrino non ancora scaricato: resta il riferimento
   return c;
 }
 function persist(){
@@ -235,7 +265,9 @@ function persist(){
   offloadPhotos();
   state.updatedAt=new Date().toISOString();
   state.trash = pruneTrashArray(state.trash);
-  const ok=safeSetLocalStorage(STORAGE_KEY, JSON.stringify(state));
+  // v1.50.0 — se la copia dei dati illeggibili non è stata salvata a parte, non la si sovrascrive
+  const ok=corruptSaved ? safeSetLocalStorage(STORAGE_KEY, JSON.stringify(state)) : true;
+
   if(ok && window.syncNoiDue) syncNoiDue.changed();
   return ok;
 }
@@ -246,14 +278,18 @@ function moveToTrash(kind, item){
   state.trash=pruneTrashArray(state.trash);
 }
 function restoreTrashItem(trashId){
-  const entry=state.trash.find(x=>x.id===trashId); if(!entry) return;
+  const entry=state.trash.find(x=>x.id===trashId); if(!entry) return false;
   if(entry.kind==="transaction") state.transactions.push(entry.data);
   if(entry.kind==="planned") state.planned.push(entry.data);
   if(entry.kind==="recurring") state.recurring.push(entry.data);
   state.trash=state.trash.filter(x=>x.id!==trashId);
+  /* v1.50.0 — La voce del cestino viene segnata come eliminata: così il cestino dell'altro telefono,
+     unito con la sincronizzazione, non fa sparire di nuovo il movimento appena ripristinato. */
+  markDeleted(trashId);
   sanitizeLoadedState(state);
   if(entry.kind==="recurring") refreshRecurringTransactions(String(entry.data.id));
   persist();renderAll();
+  return true;
 }
 
 /* ---------------- Tema (chiaro/scuro/sistema) ---------------- */
@@ -291,7 +327,11 @@ const TX_PAGE_SIZE=50;
 let txVisibleLimit=TX_PAGE_SIZE;
 let txSearchTimer=null;
 let viewDay = now.getDate();
-const periodModes = {home:"all", recurring:"month", stats:"month", transactions:"all", rpall:"month"};
+/* v1.50.0 — La Home parte dal mese corrente (prima "Tutti i movimenti", con una cifra che cresceva all'infinito e
+   senza il confronto con il mese prima). Il telefono ricorda l'ultima scelta tra "mese" e "da sempre". */
+const HOME_PERIOD_KEY="noidue_home_period";
+function homePeriodPref(){ try{ return localStorage.getItem(HOME_PERIOD_KEY)==="all"?"all":"month"; }catch(e){ return "month"; } }
+const periodModes = {home:homePeriodPref(), recurring:"month", stats:"month", transactions:"all", rpall:"month"};
 function selectedDate(){return `${viewYear}-${pad2(viewMonth+1)}-${pad2(viewDay)}`;}
 /* v1.7.0 — Periodo: mese intero, singolo giorno oppure intervallo di giorni (anche tra mesi diversi). */
 let periodRange={from:null,to:null};
@@ -372,19 +412,27 @@ function sanitizeCouple(data){
       qty:Math.min(99,Math.max(1,Math.round(Number(i.qty)||1))),aisle:typeof i.aisle==="string"?i.aisle.slice(0,20):"",forWhom:["a","b"].includes(i.forWhom)?i.forWhom:"both",addedBy:["a","b"].includes(i.addedBy)?i.addedBy:"",via:typeof i.via==="string"?i.via.slice(0,20):"",counted:/^\d{4}-\d{2}-\d{2}$/.test(String(i.counted||""))?String(i.counted):"",boughtAt:/^\d{4}-\d{2}-\d{2}T[\d:.]+Z?$/.test(String(i.boughtAt||""))?String(i.boughtAt):"",due:/^\d{4}-\d{2}-\d{2}$/.test(String(i.due||""))?String(i.due):"",doneBy:["a","b"].includes(i.doneBy)?i.doneBy:"",repeat:["daily","weekly","biweekly","monthly"].includes(i.repeat)?i.repeat:"",lastDone:/^\d{4}-\d{2}-\d{2}T/.test(String(i.lastDone||""))?String(i.lastDone).slice(0,30):"",lastDoneBy:["a","b"].includes(i.lastDoneBy)?i.lastDoneBy:"",prio:i.prio==="high"?"high":""})),
     sortMode:l.sortMode==="manual"?"manual":"aisle",
     kind:["shopping","list","todo"].includes(l.kind)?l.kind:((typeof l.restockOnExit==="boolean"?l.restockOnExit:/spesa|supermercat/i.test(String(l.name||"")))?"shopping":"list"),
-    doneLog:(Array.isArray(l.doneLog)?l.doneLog:[]).filter(x=>x&&x.id&&x.text&&/^\d{4}-\d{2}-\d{2}T/.test(String(x.at||""))).map(x=>({id:String(x.id).slice(0,120),itemId:String(x.itemId||"").slice(0,120),text:String(x.text).slice(0,120),at:String(x.at).slice(0,30),by:["a","b"].includes(x.by)?x.by:""})).sort((a,b)=>a.at.localeCompare(b.at)).slice(-400),
+    doneLog:(Array.isArray(l.doneLog)?l.doneLog:[]).filter(x=>x&&x.id&&x.text&&/^\d{4}-\d{2}-\d{2}T/.test(String(x.at||""))).map(x=>({id:String(x.id).slice(0,120),itemId:String(x.itemId||"").slice(0,120),text:String(x.text).slice(0,120),at:String(x.at).slice(0,30),by:["a","b"].includes(x.by)?x.by:""})).sort((a,b)=>a.at.localeCompare(b.at)).slice(-LOG_MAX),
     template:(Array.isArray(l.template)?l.template:[]).map(t=>String(t||"").slice(0,120)).filter(Boolean).slice(0,200),
     // v1.19.0 — Acquisti nel tempo (con data e ora automatiche) e cestino della lista.
-    purchases:(Array.isArray(l.purchases)?l.purchases:[]).filter(x=>x&&x.id&&x.text&&/^\d{4}-\d{2}-\d{2}T/.test(String(x.at||""))).map(x=>({id:String(x.id).slice(0,120),itemId:String(x.itemId||"").slice(0,120),text:String(x.text).slice(0,120),qty:Math.min(99,Math.max(1,Math.round(Number(x.qty)||1))),aisle:typeof x.aisle==="string"?x.aisle.slice(0,20):"",at:String(x.at).slice(0,30),by:["a","b"].includes(x.by)?x.by:""})).sort((a,b)=>a.at.localeCompare(b.at)).slice(-400),
+    purchases:(Array.isArray(l.purchases)?l.purchases:[]).filter(x=>x&&x.id&&x.text&&/^\d{4}-\d{2}-\d{2}T/.test(String(x.at||""))).map(x=>({id:String(x.id).slice(0,120),itemId:String(x.itemId||"").slice(0,120),text:String(x.text).slice(0,120),qty:Math.min(99,Math.max(1,Math.round(Number(x.qty)||1))),aisle:typeof x.aisle==="string"?x.aisle.slice(0,20):"",at:String(x.at).slice(0,30),by:["a","b"].includes(x.by)?x.by:""})).sort((a,b)=>a.at.localeCompare(b.at)).slice(-LOG_MAX),
     trash:(Array.isArray(l.trash)?l.trash:[]).filter(x=>x&&x.id&&x.text&&/^\d{4}-\d{2}-\d{2}T/.test(String(x.deletedAt||""))).map(x=>({id:String(x.id).slice(0,120),text:String(x.text).slice(0,120),qty:Math.min(99,Math.max(1,Math.round(Number(x.qty)||1))),price:Number(x.price)>0?Math.round(Number(x.price)*100)/100:null,aisle:typeof x.aisle==="string"?x.aisle.slice(0,20):"",forWhom:["a","b"].includes(x.forWhom)?x.forWhom:"both",url:/^https:\/\//.test(String(x.url||""))?String(x.url).slice(0,500):"",image:/^https:\/\//.test(String(x.image||""))?String(x.image).slice(0,500):"",deletedAt:String(x.deletedAt).slice(0,30),by:["a","b"].includes(x.by)?x.by:""})).sort((a,b)=>b.deletedAt.localeCompare(a.deletedAt)).slice(0,200),
     history:Object.fromEntries(Object.entries(l.history&&typeof l.history==="object"?l.history:{}).filter(([k,v])=>k&&v&&v.text).slice(-300).map(([k,v])=>[k.slice(0,120),{text:String(v.text).slice(0,120),count:Math.max(1,Number(v.count)||1),last:String(v.last||"").slice(0,10),aisle:typeof v.aisle==="string"?v.aisle.slice(0,20):"",dates:(Array.isArray(v.dates)?v.dates:[]).map(d=>String(d||"").slice(0,10)).filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).slice(-12),qty:Math.min(99,Math.max(1,Math.round(Number(v.qty)||1)))}]))}));
   data.lists.forEach(l=>{ l.restockOnExit=l.kind==="shopping"; });
   // Preferiti: prodotti da rimettere in lista con un tocco (comuni a tutte le liste).
+  // v1.51.0 — F10: riassunto mensile degli acquisti più vecchi (facoltativo)
+  if(data.purchaseArchive!==undefined){ const pa=cleanArchive(data.purchaseArchive); if(Object.keys(pa).length) data.purchaseArchive=pa; else delete data.purchaseArchive; }
   data.favorites=(Array.isArray(data.favorites)?data.favorites:[]).filter(f=>f&&f.text).map(f=>({id:String(f.id||uid()).slice(0,120),text:String(f.text).slice(0,120),aisle:typeof f.aisle==="string"?f.aisle.slice(0,20):""})).slice(0,300);
   // Elementi eliminati (liste, articoli, gruppi, conti, categorie): servono a unire i backup senza farli ricomparire.
   const del=data.deleted&&typeof data.deleted==="object"?data.deleted:{};
   const cut=new Date(); cut.setDate(cut.getDate()-180); const cutISO=`${cut.getFullYear()}-${pad2(cut.getMonth()+1)}-${pad2(cut.getDate())}`;
   data.deleted=Object.fromEntries(Object.entries(del).filter(([k,v])=>k&&/^\d{4}-\d{2}-\d{2}$/.test(String(v))&&v>=cutISO).slice(-5000));
+  // v1.50.0 — ripristini dopo un'eliminazione (vedi unmarkDeleted): stessa durata dei segni di eliminazione
+  if(data.restored&&typeof data.restored==="object"){
+    const rs=Object.fromEntries(Object.entries(data.restored).filter(([k,v])=>k&&/^-?\d{4}-\d{2}-\d{2}T[\d:.]+Z?$/.test(String(v))&&String(v).replace(/^-/,"").slice(0,10)>=cutISO).slice(-2000));
+    if(Object.keys(rs).length) data.restored=rs; else delete data.restored;
+  } else delete data.restored;
+
 }
 function defaultLists(groups){
   const casa=(groups.find(g=>/casa/i.test(g.name))||groups[0])?.id, coppia=(groups.find(g=>/coppia/i.test(g.name))||groups[0])?.id;
@@ -733,7 +781,7 @@ async function undoEarlyPayment(txId){
   balanceCache.clear(); persist(); renderAll();
   showActionToast(`Pagamento annullato: di nuovo in programma il ${dd}`,"Annulla",()=>{
     if(r){ r.nextDate=before.next; state.transactions=state.transactions.filter(x=>!(x.recurringId===r.id&&x.date===before.tx.earlyFor)); }
-    if(state.deleted) delete state.deleted[String(before.tx.id)];
+    unmarkDeleted(before.tx.id);
     state.transactions.push(before.tx); balanceCache.clear(); persist(); renderAll();
   });
 }
@@ -842,23 +890,11 @@ function renderNdHome(){
   el("ndMonthSpent").style.color="var(--ink)";
   ["a","b"].forEach(k=>{ const K=k.toUpperCase(); el("ndPaid"+K+"Label").textContent=personName(k); el("ndPaid"+K).textContent=show(paid[k]); el("ndDot"+K).style.background=personColor(k); });
   el("ndPaidJoint").textContent=show(paid.joint);
-  // Rimborsi tra voi nel periodo (al posto del budget, tolto in 1.5.0).
-  const left=el("ndBudgetLeft");
+  // Rimborsi tra voi nel periodo (pastiglia nella carta).
   const settles=periodTx("home").filter(t=>isCoupleSettle(t)).reduce((s,t)=>s+t.amount,0);
-  left.textContent=show(settles); left.style.color="";
-  // Cassa comune e rimborsi a zero: niente riquadri vuoti nella card.
-  { const liq=document.querySelector("#view-home .hero-liquidity"); if(liq) liq.style.display=(paid.joint>0.004||settles>0.004)?"":"none"; }
+  /* v1.51.0 — T4: tolti il vecchio "budget rimasto" di Bilancio (ndBudgetLeft, nascosto) e il codice dopo il return che non
+     veniva mai eseguito. */
   try{ renderNdHomeHero(total,settles); }catch(e){ console.error("carta spese",e); } /* v1.47.0 */
-  return;
-  if(periodModes.home!=="month"){ left.textContent="—"; left.style.color=""; return; }
-  let budget=0; const counted=new Set();
-  state.macroCategories.filter(m=>m.kind!=="income"&&Number(m.budget)>0).forEach(m=>{ budget+=Number(m.budget); state.categories.filter(c=>c.macroCategoryId===m.id).forEach(c=>counted.add(c.id)); });
-  state.categories.filter(c=>c.kind==="expense"&&Number(c.budget)>0&&!counted.has(c.id)).forEach(c=>{ budget+=Number(c.budget); counted.add(c.id); });
-  if(!(budget>0)){ left.textContent="Nessuno"; left.style.color=""; return; }
-  const spent=tx.filter(t=>counted.has(t.categoryId)).reduce((s,t)=>s+t.amount,0);
-  const rest=budget-spent;
-  left.textContent=balancesHidden?"••••":(rest>=0?fmt(rest):`−${fmt(-rest)}`);
-  left.style.color=rest<0?"var(--rust)":"var(--emerald)";
 }
 
 /* v1.47.0 — CARTA DELLE SPESE COME IN BET TRACKER (riquadro in cima alla Home).
@@ -903,7 +939,7 @@ function renderNdHomeHero(total,settles){
 
 /* ---------------- Rendering: Home ---------------- */
 function renderHome(){
-  setEyeIcon(document.getElementById("toggleHomeBalance"),balancesHidden);
+  setEyeIcon(document.getElementById("toggleBalanceFixed"),balancesHidden); // v1.51.0 — T4: l'occhio nascosto della carta non c'è più
   renderCoupleStrip();
   renderHomeLists();
   {const c=document.getElementById("seeAllTxCount"); if(c) c.textContent=periodTx("home").filter(t=>!t.isBalanceAdjustment).length;}
@@ -954,14 +990,31 @@ function fermaScorrimentoVerticale(root){
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",giro); else giro();
   try{ new MutationObserver(giro).observe(document.body||document.documentElement,{childList:true,subtree:true}); }catch(e){}
 }
-function showToast(message){
+/* v1.50.0 — Avviso in basso: resta il tempo per leggerlo (da 2,5 a 6 secondi secondo la lunghezza), il VoiceOver lo legge
+   (role=status) e gli errori restano finché non li chiudi con ✕. */
+const TOAST_ERR_RE=/non riuscit|errore|esaurit|impossibile|non valido|insufficiente|non leggibil|non disponibil/i;
+function appToastEl(){
   let toast=document.getElementById("appToast");
   if(!toast){toast=document.createElement("div");toast.id="appToast";document.body.appendChild(toast);}
-  toast.textContent=message;toast.classList.add("show");clearTimeout(toast._timer);toast._timer=setTimeout(()=>toast.classList.remove("show"),2000);
+  toast.setAttribute("role","status"); toast.setAttribute("aria-live","polite"); toast.setAttribute("aria-atomic","true");
+  return toast;
+}
+function toastMs(text){ return Math.round(Math.min(6000,Math.max(2500,1200+String(text||"").length*55))); }
+function showToast(message,{error=null}={}){
+  const toast=appToastEl();
+  const isErr=error??TOAST_ERR_RE.test(String(message||""));
+  clearTimeout(toast._timer);
+  toast.classList.toggle("toast-error",!!isErr);
+  if(isErr){
+    toast.innerHTML=`<span>${escapeHtml(message)}</span><button type="button" class="toast-x" aria-label="Chiudi l'avviso">✕</button>`;
+    toast.querySelector(".toast-x").addEventListener("click",()=>{ toast.classList.remove("show"); toast.style.pointerEvents=""; });
+    toast.style.pointerEvents="auto"; toast.classList.add("show"); return;
+  }
+  toast.style.pointerEvents=""; toast.textContent=message;toast.classList.add("show");toast._timer=setTimeout(()=>toast.classList.remove("show"),toastMs(message));
 }
 function showUndo(message, trashId){
-  let toast=document.getElementById("appToast");
-  if(!toast){toast=document.createElement("div");toast.id="appToast";document.body.appendChild(toast);}
+  const toast=appToastEl(); toast.classList.remove("toast-error");
+
   toast.innerHTML=`<span>${escapeHtml(message)}</span><button type="button">Annulla</button>`;
   toast.classList.add("show");clearTimeout(toast._timer);
   toast.querySelector("button").addEventListener("click",()=>{restoreTrashItem(trashId);toast.classList.remove("show");});
@@ -1139,12 +1192,30 @@ function renderHomeBudget(){
   const tb=cats.reduce((s,c)=>s+Number(c.budget),0), ts=cats.reduce((s,c)=>s+(spentBy[c.id]||0),0);
   const show=v=>balancesHidden?"••••":fmt(v);
   box.hidden=false;
-  box.innerHTML=`<div class="hl-head"><span class="hl-title"><span class="hl-title-ic" aria-hidden="true">🎯</span>Budget di ${MESI[now.getMonth()].toLowerCase()}</span><span class="hl-sum">${show(ts)} su ${show(tb)}</span><button type="button" class="hl-all" data-bud-edit>Modifica ›</button></div>
-    <div class="hb-rows">${cats.map(c=>{ const s=spentBy[c.id]||0, b=Number(c.budget), r=s/b, cls=r>1?"over":r>pace+0.1?"warn":"ok";
+  /* v1.50.0 — Riquadro più leggibile: riga 1 titolo e Modifica, riga 2 il totale ("632 € di 550 €") con la sua barra e la
+     tacca di oggi, sotto le categorie. Colore: ambra dall'85%, rosso solo oltre il 100%. */
+  const bcls=r=>r>1?"over":r>=0.85?"warn":"ok", tr=tb>0?ts/tb:0;
+  box.innerHTML=`<div class="hl-head"><span class="hl-title"><span class="hl-title-ic" aria-hidden="true">🎯</span>Budget di ${MESI[now.getMonth()].toLowerCase()}</span><button type="button" class="hl-all" data-bud-edit aria-label="Modifica i budget">Modifica ›</button></div>
+    <div class="hb-total ${bcls(tr)}"><div class="hb-total-line"><b>${show(ts)}</b><span>di ${show(tb)}</span><em>${tr>1?`${show(ts-tb)} oltre`:`restano ${show(tb-ts)}`}</em></div>
+      <span class="hb-bar" role="img" aria-label="Speso il ${Math.round(tr*100)}% del budget, siete al ${Math.round(pace*100)}% del mese"><i style="width:${Math.min(100,tr*100).toFixed(1)}%"></i><em style="left:${(pace*100).toFixed(1)}%"></em></span></div>
+    <div class="hb-rows">${cats.map(c=>{ const s=spentBy[c.id]||0, b=Number(c.budget), r=s/b, cls=bcls(r);
+
       return `<div class="hb-row ${cls}"><span class="hb-em" aria-hidden="true">${emojiIconHtml(c.emoji)}</span><span class="hb-txt"><b>${escapeHtml(c.name)}</b><small>${r>1?`${show(s-b)} oltre il budget`:`restano ${show(b-s)}`}</small></span><span class="hb-amt">${show(s)}<small>di ${show(b)}</small></span><span class="hb-bar" aria-hidden="true"><i style="width:${Math.min(100,r*100).toFixed(1)}%"></i><em style="left:${(pace*100).toFixed(1)}%"></em></span></div>`; }).join("")}</div>`;
   box.querySelector("[data-bud-edit]").addEventListener("click",()=>openCategoriesHub("categories"));
 }
+/* v1.50.0 — F6: speso del mese per categoria e messaggio quando si passa una soglia del budget (85% e 100%). */
+function categoryMonthSpent(catId,ym){ return state.transactions.filter(t=>t.type==="expense"&&!t.isBalanceAdjustment&&t.categoryId===catId&&String(t.date).startsWith(ym)).reduce((s,t)=>s+t.amount,0); }
+function budgetCheckBefore(catId,date){ const ym=String(date||todayISO()).slice(0,7); return {catId,ym,spent:catId?categoryMonthSpent(catId,ym):0}; }
+function budgetCrossMessage(catId,date,before){
+  const c=state.categories.find(x=>x.id===catId), b=Number(c?.budget)||0; if(!c||b<=0) return "";
+  const ym=String(date).slice(0,7); if(ym!==todayISO().slice(0,7)) return "";
+  const prev=before&&before.catId===catId&&before.ym===ym?before.spent:categoryMonthSpent(catId,ym)-0, now=categoryMonthSpent(catId,ym);
+  if(prev<=b&&now>b) return `🔴 ${c.name}: budget del mese superato di ${fmt(now-b)}`;
+  if(prev<b*0.85&&now>=b*0.85) return `⚠️ ${c.name}: ${Math.round(now/b*100)}% del budget del mese`;
+  return "";
+}
 function renderTxRowsByMonth(container,list){
+
   container.innerHTML="";
   const byM=new Map(); list.forEach(t=>{ const k=String(t.date).slice(0,7); if(!byM.has(k)) byM.set(k,[]); byM.get(k).push(t); });
   byM.forEach((arr,k)=>{
@@ -1178,9 +1249,12 @@ function renderTxRows(container, list, {paidLabel=false}={}){
     const title = settle ? `${personName(accOwner(t.accountId))} → ${personName(accOwner(t.toAccountId))}` : isTransfer ? `${accLabel(acc)} → ${accLabel(destination)}` : (t.name || t.note || cat.name);
     const sLabel = splitLabel(t) ? `${groupsById()[groupOf(t)]?.emoji||""} ${splitLabel(t)}`.trim() : "";
     const metaParts=isTransfer
-      ? `<span>${settle?`Rimborso tra voi · ${t.settleAlloc?"tutti i gruppi":escapeHtml(groupLabel(groupOf(t)))}`:t.atm?"Prelievo ATM":"Trasferimento"}</span>`
+      // v1.50.0 — "Rimborso tra voi" e il gruppo in due pezzi: vanno a capo come le altre righe invece di tagliare il gruppo
+      ? (settle?`<span>Rimborso tra voi</span><span class="mv-sep" aria-hidden="true">·</span><span>${t.settleAlloc?"tutti i gruppi":escapeHtml(groupLabel(groupOf(t)))}</span>`:`<span>${t.atm?"Prelievo ATM":"Trasferimento"}</span>`)
+
       : `<span>${hlText(cat.name)}</span><span class="mv-sep" aria-hidden="true">·</span><span class="mv-acc mv-payer"><i class="mv-dot" style="background:${safeColor(personColor(acc.owner||"joint"))}" aria-hidden="true"></i>${hlText(accLabel(acc))}</span>${sLabel?`<span class="mv-sep" aria-hidden="true">·</span><span class="mv-split">${escapeHtml(sLabel)}</span>`:""}`;
-    const listBadge = t.listId ? `<span class="mv-list-badge" title="Spesa registrata dalla lista ${escapeHtml(state.lists.find(x=>x.id===t.listId)?.name||"")}" aria-label="Dalla lista">🛒</span>` : "";
+    const listBadge = (t.listId ? `<span class="mv-list-badge" title="Spesa registrata dalla lista ${escapeHtml(state.lists.find(x=>x.id===t.listId)?.name||"")}" aria-label="Dalla lista">🛒</span>` : "")
+      + (t.receipt ? `<span class="mv-list-badge" aria-label="Con lo scontrino">🧾</span>` : ""); // v1.51.0 — F8
     row.innerHTML = movementRowHtml({emoji:cat.emoji,color:cat.color,title,badges:statusBadge,meta:listBadge+metaParts,
       amountHtml:`${isTransfer?"↔":t.type==="income"?"+":""}${fmt(t.amount)}`,type:t.type,date:t.date,relative:!!t.planned,
       kind:t.recurringId?"recurring":(t.plannedId?"planned":null),paid:!t.planned&&paidLabel});
@@ -1298,73 +1372,10 @@ function renderStatsInner(){
   const cats=categoriesById(), byCat={};tx.filter(t=>t.type==="expense").forEach(t=>{byCat[t.categoryId]=(byCat[t.categoryId]||0)+t.amount;});
   const topEntries=Object.entries(byCat).sort((a,b)=>b[1]-a[1]).slice(0,5);
   document.getElementById("statsInsights").innerHTML=`<div class="stat-card stat-row"><p class="stat-card-label">Media spese/giorno</p><p class="stat-card-value neg">${fmt(expense/days)}</p></div><div class="stat-card stat-row"><p class="stat-card-label">Spese del periodo</p><p class="stat-card-value neg">${fmt(expense)}</p></div>`;
-  renderPie();
-  renderTrendSection();
-  renderAccountBreakdown();
+  renderTrendSection(); // v1.51.0 — T4: tolte torta e "conti" di Bilancio (nascoste, ma ridisegnate a ogni giro)
 }
 
-function renderPie(){
-  const tx = statsTransactions().filter(t=>t.type===statsNature);
-  const cats = categoriesById();
-  const macros = macroCategoriesById();
-  const totals = {};
-  tx.forEach(t=>{
-    let key;
-    if(statsGroupMode==="macro"){
-      const cat = cats[t.categoryId];
-      key = (cat && cat.macroCategoryId && macros[cat.macroCategoryId]) ? cat.macroCategoryId : "none";
-    } else {
-      key = t.categoryId;
-    }
-    totals[key] = (totals[key]||0) + t.amount;
-  });
-  const entries = Object.entries(totals).sort((a,b)=>b[1]-a[1]);
-  const total = entries.reduce((s,[,v])=>s+v,0);
-  const wrap = document.getElementById("pieWrap");
-  const legend = document.getElementById("pieLegend");
-  legend.innerHTML = "";
-
-  if(total===0){
-    wrap.innerHTML = `<svg class="chart money-donut" width="180" height="180" viewBox="0 0 180 180" role="img" aria-label="Nessuna spesa nel periodo selezionato">
-      <circle cx="90" cy="90" r="70" fill="none" stroke="var(--line)" stroke-width="26"/>
-      <text x="90" y="86" text-anchor="middle" font-weight="700" font-size="20" fill="var(--ink)">${maskAmt(fmt(0))}</text>
-      <text x="90" y="108" text-anchor="middle" font-size="11" fill="var(--ink-soft)">Nessun dato</text>
-    </svg>`;
-    makeChartExpandable(wrap,"Ripartizione per categoria","Mostra la distribuzione del periodo selezionato.");
-    return;
-  }
-
-  const size=180, r=70, cx=size/2, cy=size/2, circumference = 2*Math.PI*r;
-  let offset = 0;
-  let circles = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--line)" stroke-width="26"/>`;
-  entries.forEach(([key,val])=>{
-    let info;
-    if(statsGroupMode==="macro"){
-      info = key==="none" ? {color:"#999",name:"Senza macrocategoria",emoji:"❔"} : macros[key];
-    } else {
-      info = cats[key] || {color:"#999",name:"Altro",emoji:"❔"};
-    }
-    const frac = val/total;
-    const len = frac*circumference;
-    circles += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${safeColor(info.color)}" stroke-width="26"
-      stroke-dasharray="${len} ${circumference-len}" stroke-dashoffset="${-offset}" transform="rotate(-90 ${cx} ${cy})"/>`;
-    offset += len;
-
-    const legItem = document.createElement("div");
-    legItem.className = "pie-legend-item";
-    legItem.innerHTML = `<span class="sw" style="background:${safeColor(info.color)}"></span><span class="lbl">${escapeHtml(info.emoji)} ${escapeHtml(info.name)}</span><span class="val"><b>${maskAmt(fmt(val))}</b><small>${Math.round(frac*100)}%</small></span>`;
-    legend.appendChild(legItem);
-  });
-
-  wrap.innerHTML = `
-    <svg class="chart money-donut" width="${size}" height="${size}" viewBox="0 0 ${size} ${size}">
-      ${circles}
-      <text x="${cx}" y="${cy-4}" text-anchor="middle" font-weight="700" font-size="20" fill="var(--ink)">${maskAmt(fmt(total))}</text>
-      <text x="${cx}" y="${cy+16}" text-anchor="middle" font-size="10.5" fill="var(--ink-soft)">${statsNature==="income"?"entrate":"uscite"} totali</text>
-    </svg>`;
-  makeChartExpandable(wrap,"Ripartizione per categoria","Mostra la distribuzione del periodo selezionato.");
-}
-
+/* v1.51.0 — T4: renderPie (torta di Bilancio, nascosta in Noi Due) è stata tolta. */
 function buildBarsSVG(data){
   const w=360, h=190, left=42, right=8, top=16, bottom=30;
   const plotW=w-left-right, plotH=h-top-bottom, baseline=h-bottom;
@@ -1464,28 +1475,7 @@ function renderTrendSection(){
   // v1.48.0 — Entrate e netto non servono in un'app di spese di coppia: restano le cifre sotto il grafico.
   document.getElementById("trendLegend").innerHTML = "";
 }
-document.getElementById("statsRangeSelect").addEventListener("change", event=>{
-  statsTrendRange=event.target.value;
-  renderStats();
-});
 document.querySelectorAll("#trendModeToggle [data-trend-mode]").forEach(btn=>btn.addEventListener("click",()=>{trendMode=btn.dataset.trendMode;document.querySelectorAll("#trendModeToggle .type-opt").forEach(x=>x.classList.toggle("active",x===btn));renderTrendSection();}));
-
-function renderAccountBreakdown(){
-  const tx = statsTransactions();
-  const container = document.getElementById("accountBreakdown");
-  container.className = "stat-card-grid";
-  container.innerHTML = "";
-  state.accounts.forEach(a=>{
-    const net = -tx.reduce((s,t)=>s+(t.type==="expense"&&!t.isBalanceAdjustment&&t.accountId===a.id?t.amount:0),0);
-    const card = document.createElement("div");
-    card.className = "stat-card";
-    card.innerHTML = `
-      <p class="stat-card-label"><span class="sw" style="background:${safeColor(a.color)}"></span>${escapeHtml(a.name)}</p>
-      <p class="stat-card-value ${net<0?"neg":net>0?"pos":"zero"}">${fmtSigned(net)}</p>
-    `;
-    container.appendChild(card);
-  });
-}
 
 /* ---------------- Rendering: More (macrocategorie, categorie, grafo, dati) ---------------- */
 function moveCategory(id,delta){
@@ -1598,8 +1588,14 @@ function renderAll(){
   // Mantiene coerente lo stato anche se l'app resta aperta o torna in primo piano
   // dopo la data di scadenza: ciò che è dovuto entra subito nei Movimenti.
   generateRecurringTransactions(false);
+  if(activeView==="home"&&(periodModes.home==="all"||periodModes.home==="month")) safeSetLocalStorage(HOME_PERIOD_KEY,periodModes.home,{notify:false});
+  // v1.50.0 — scheda attiva per VoiceOver e per il CSS (l'occhio si vede solo dove ci sono cifre)
+  document.documentElement.dataset.view=activeView;
+  document.querySelectorAll(".tabbar .tab").forEach(t=>{ if(t.classList.contains("active")) t.setAttribute("aria-current","page"); else t.removeAttribute("aria-current"); });
+
   renderHeader();
   renderHome();
+
   renderHomeBudget();
   renderCouple();
   renderTransactionsView();
@@ -1669,8 +1665,8 @@ function switchView(view,{animate=false,direction=0,nav=null,restore=null}={}){
   }else if(["home","recurring","stats"].includes(view)){
     const today=new Date();
     viewYear=today.getFullYear();viewMonth=today.getMonth();viewDay=today.getDate();
-    periodModes[view]=view==="home"?"all":"month";
-    if(PAIR.includes(view)){periodModes.home="all";periodModes.recurring="month";}
+    periodModes[view]=view==="home"?homePeriodPref():"month";
+    if(PAIR.includes(view)){periodModes.home=homePeriodPref();periodModes.recurring="month";}
   }
   document.querySelectorAll(".view").forEach(v=>{
     v.classList.remove("view-swipe-next","view-swipe-prev");
@@ -1877,7 +1873,6 @@ document.getElementById("settleAlertBtn")?.addEventListener("click",e=>{
   });
 });
 document.getElementById("txPeriodBtn")?.addEventListener("click",()=>openPeriodPicker("transactions"));
-document.getElementById("openRPFromHome").addEventListener("click",()=>switchView("recurring"));
 
 function closePeriodMenu(){document.getElementById("periodMenu").hidden=true;document.getElementById("monthLabel").setAttribute("aria-expanded","false");}
 document.getElementById("monthLabel").addEventListener("click",()=>{
@@ -2104,16 +2099,6 @@ document.querySelectorAll("#themeModeToggle .type-opt").forEach(opt=>{
   });
 });
 
-/* ---------------- Statistiche: toggle categoria/macrocategoria ---------------- */
-document.querySelectorAll("#statsGroupToggle .type-opt").forEach(opt=>{
-  opt.addEventListener("click", ()=>{
-    document.querySelectorAll("#statsGroupToggle .type-opt").forEach(o=>o.classList.remove("active"));
-    opt.classList.add("active");
-    statsGroupMode = opt.dataset.group;
-    renderPie();
-  });
-});
-document.querySelectorAll("#statsNatureToggle .type-opt").forEach(opt=>opt.addEventListener("click",()=>{statsNature=opt.dataset.statsNature;document.querySelectorAll("#statsNatureToggle .type-opt").forEach(x=>x.classList.toggle("active",x===opt));document.querySelector("#view-stats .section-head h2").textContent=statsNature==="income"?"Entrate per categoria":"Spese per categoria";renderPie();}));
 document.querySelectorAll("[data-chart-info]").forEach(btn=>btn.addEventListener("click",()=>openChartInfo(btn.dataset.chartInfo)));
 
 /* ---------------- Sheet / overlay system ---------------- */
@@ -2147,6 +2132,13 @@ function openSheet(templateId, setup){
   overlayRoot.appendChild(node);
   overlayRoot.style.pointerEvents = "auto";
   document.documentElement.classList.add("sheet-open");
+  /* v1.50.0 — Accessibilità: il pannello è una finestra (role=dialog) con il suo titolo; all'apertura VoiceOver parte
+     dal titolo e alla chiusura torna al pulsante che l'aveva aperto. Esc lo chiude (tastiera esterna). */
+  const opener=document.activeElement&&document.activeElement!==document.body?document.activeElement:null;
+  node.setAttribute("role","dialog"); node.setAttribute("aria-modal","true");
+  const sheetTitle=node.querySelector(".sheet-head h3, .sheet-head h2, h3, h2");
+  if(sheetTitle){ if(!sheetTitle.id) sheetTitle.id="sheetTitle-"+uid(); node.setAttribute("aria-labelledby",sheetTitle.id); }
+  node.addEventListener("keydown",e=>{ const all=overlayRoot.querySelectorAll(".sheet"); if(e.key==="Escape"&&node===all[all.length-1]){ e.preventDefault(); close(false); } });
 
   let closing=false;
   function finishClose(){
@@ -2154,6 +2146,8 @@ function openSheet(templateId, setup){
     node.remove();
     overlayRoot.style.pointerEvents = overlayRoot.querySelector(".sheet") ? "auto" : "none";
     if(!overlayRoot.querySelector(".sheet")) document.documentElement.classList.remove("sheet-open");
+    if(typeof ndPresenceSync==="function") setTimeout(ndPresenceSync,0); // v1.51.0 — F13: chiusa la lista, non si è più "in Spesa"
+    try{ if(opener&&document.contains(opener)&&!overlayRoot.contains(document.activeElement)) opener.focus({preventScroll:true}); }catch(e){}
   }
   function close(fromSwipe=false,speed=0){
     if(closing) return;
@@ -2293,10 +2287,13 @@ function openSheet(templateId, setup){
   requestAnimationFrame(()=>{
     backdrop.classList.add("show");
     node.classList.add("show");
+    // il titolo prende lo stato attivo solo se il pannello non ha già messo il cursore in un campo
+    if(sheetTitle&&!node.contains(document.activeElement)){ sheetTitle.setAttribute("tabindex","-1"); try{ sheetTitle.focus({preventScroll:true}); }catch(e){} }
   });
 
   if(typeof setup === "function") setup(node, close);
   return { node, close };
+
 }
 
 /* ---------------- Noi Due — vista Coppia, rimborsi e impostazioni ---------------- */
@@ -2439,7 +2436,7 @@ function pickDateNative(cur,onPick){
 function logTodoDone(list,it,at){
   if(!Array.isArray(list.doneLog)) list.doneLog=[];
   const e={id:uid(),itemId:it.id,text:String(it.text||"").slice(0,120),at,by:myPerson()||""};
-  list.doneLog.push(e); if(list.doneLog.length>400) list.doneLog.splice(0,list.doneLog.length-400);
+  list.doneLog.push(e); if(list.doneLog.length>LOG_MAX) list.doneLog.splice(0,list.doneLog.length-LOG_MAX);
   return e;
 }
 function stepRepeat(iso,rep){ return rep==="monthly"?stepDateISO(iso,"monthly"):isoPlusDays(iso,rep==="daily"?1:rep==="biweekly"?14:7); }
@@ -2524,12 +2521,73 @@ function renderTodoWeek(){
     <div class="lm-people">${["a","b"].map(k=>`<span><i style="background:${safeColor(personColor(k))}"></i>${escapeHtml(personName(k))} <b>${per[k]||0}</b></span>`).join("")}</div>
     <div class="lm-top">${last.map(e=>`<span class="lm-chip">${escapeHtml(e.text)}</span>`).join("")}</div>`;
 }
+/* v1.50.0 — L'ora degli acquisti è salvata in UTC: il mese si calcola con l'ora del telefono
+   (prima gli acquisti tra mezzanotte e l'una del giorno 1 finivano nel mese precedente). */
+function localMonthKey(at){ const d=new Date(at); return isNaN(d)?String(at||"").slice(0,7):`${d.getFullYear()}-${pad2(d.getMonth()+1)}`; }
+/* v1.51.0 — F10: storico lungo degli acquisti. Quando una lista supera i 1500 acquisti, invece di buttare i più vecchi
+   si mettono da parte i mesi interi più vecchi come riassunto: per ogni prodotto quante volte in quel mese.
+   Il riassunto sta in cima ai dati (purchaseArchive: {idLista: {before:"AAAA-MM", p:{prodotto:{t:testo, m:{"AAAA-MM":n}}}}}),
+   perché i telefoni 1.49/1.50 tengono i campi sconosciuti in cima ai dati ma non quelli dentro le liste.
+   "before" = primo mese NON riassunto: gli acquisti dei mesi prima sono già contati e non si contano una seconda volta,
+   anche se l'altro telefono li rimanda con la sincronizzazione. Si tengono 24 mesi. */
+const ARCHIVE_MONTHS=24;
+function monthAdd(ym,n){ const [y,m]=ym.split("-").map(Number), d=new Date(y,m-1+n,1); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}`; }
+function cleanArchive(a){
+  const out={}; if(!a||typeof a!=="object"||Array.isArray(a)) return out;
+  Object.entries(a).slice(0,60).forEach(([lid,v])=>{
+    if(!v||typeof v!=="object"||!/^\d{4}-\d{2}$/.test(String(v.before||""))) return;
+    const min=monthAdd(v.before,-ARCHIVE_MONTHS), p={};
+    Object.entries(v.p&&typeof v.p==="object"?v.p:{}).slice(0,600).forEach(([k,e])=>{
+      if(!k||!e||typeof e!=="object") return; const m={};
+      Object.entries(e.m&&typeof e.m==="object"?e.m:{}).forEach(([ym,n])=>{ n=Math.round(Number(n)||0); if(/^\d{4}-\d{2}$/.test(ym)&&ym<v.before&&ym>=min&&n>0) m[ym]=Math.min(n,9999); });
+      if(Object.keys(m).length) p[String(k).slice(0,120)]={t:String(e.t||k).slice(0,120),m};
+    });
+    out[String(lid).slice(0,120)]={before:v.before,p};
+  });
+  return out;
+}
+function mergeArchive(a,b){
+  a=cleanArchive(a); b=cleanArchive(b); const out={};
+  new Set([...Object.keys(a),...Object.keys(b)]).forEach(lid=>{
+    const x=a[lid], y=b[lid]; if(!x||!y){ out[lid]=x||y; return; }
+    const before=x.before>y.before?x.before:y.before, p={};
+    [x,y].forEach(v=>Object.entries(v.p).forEach(([k,e])=>{ const o=p[k]||(p[k]={t:e.t,m:{}}); Object.entries(e.m).forEach(([ym,n])=>{ if(n>(o.m[ym]||0)) o.m[ym]=n; }); }));
+    out[lid]={before,p};
+  });
+  return out;
+}
+function foldPurchases(s,l){
+  if(!s||!l||!Array.isArray(l.purchases)) return;
+  const A=s.purchaseArchive&&typeof s.purchaseArchive==="object"?s.purchaseArchive:null, a0=A&&A[l.id];
+  if(a0&&a0.before) l.purchases=l.purchases.filter(p=>localMonthKey(p.at)>=a0.before); // già contati nel riassunto
+  if(l.purchases.length<=LOG_MAX) return;
+  l.purchases.sort((x,y)=>String(x.at).localeCompare(String(y.at)));
+  if(!s.purchaseArchive||typeof s.purchaseArchive!=="object"||Array.isArray(s.purchaseArchive)) s.purchaseArchive={};
+  const a=s.purchaseArchive[l.id]||(s.purchaseArchive[l.id]={before:"",p:{}});
+  while(l.purchases.length>LOG_MAX){
+    const m=localMonthKey(l.purchases[0].at), moving=l.purchases.filter(p=>localMonthKey(p.at)===m);
+    if(moving.length>=l.purchases.length){ l.purchases=l.purchases.slice(-LOG_MAX); break; } // un mese solo con più di 1500 acquisti: come prima
+    moving.forEach(p=>{ const k=historyKey(p.text); if(!k) return; const e=a.p[k]||(a.p[k]={t:p.text,m:{}}); e.m[m]=(e.m[m]||0)+1; });
+    a.before=monthAdd(m,1);
+    l.purchases=l.purchases.filter(p=>localMonthKey(p.at)>=a.before);
+  }
+  s.purchaseArchive=cleanArchive(s.purchaseArchive);
+}
+/* Quante volte è stato preso un prodotto, mese per mese (acquisti + riassunto), negli ultimi n mesi. */
+function productMonths(key,n=12){
+  const now=new Date(), from=monthAdd(`${now.getFullYear()}-${pad2(now.getMonth()+1)}`,-(n-1)), out={};
+  state.lists.filter(l=>!isTodoList(l)).forEach(l=>{
+    (l.purchases||[]).forEach(p=>{ if(historyKey(p.text)!==key) return; const ym=localMonthKey(p.at); if(ym>=from) out[ym]=(out[ym]||0)+1; });
+    const e=state.purchaseArchive?.[l.id]?.p?.[key]; if(e) Object.entries(e.m||{}).forEach(([ym,c])=>{ if(ym>=from) out[ym]=(out[ym]||0)+c; });
+  });
+  return {from,months:out};
+}
 /* v1.21.0 — Resoconto del mese: chi ha preso cosa (dagli acquisti segnati nelle liste). */
 function renderListsMonth(after){
   let el=document.getElementById("listsMonth");
   if(!el){ el=document.createElement("section"); el.id="listsMonth"; el.className="lm-card"; after.after(el); }
   const now=new Date(), key=`${now.getFullYear()}-${pad2(now.getMonth()+1)}`;
-  const all=state.lists.filter(l=>!isTodoList(l)).flatMap(l=>(l.purchases||[]).filter(p=>String(p.at).startsWith(key)).map(p=>({...p,list:l})));
+  const all=state.lists.filter(l=>!isTodoList(l)).flatMap(l=>(l.purchases||[]).filter(p=>localMonthKey(p.at)===key).map(p=>({...p,list:l})));
   if(!all.length){ el.hidden=true; return; }
   el.hidden=false;
   const per={a:0,b:0,"":0}; all.forEach(p=>{ per[p.by||""]=(per[p.by||""]||0)+1; });
@@ -2548,7 +2606,7 @@ function renderListsMonth(after){
 /* ---------- v1.29.0 — Dettaglio "chi ha preso cosa" con eliminazione ---------- */
 function monthPurchases(){
   const now=new Date(), key=`${now.getFullYear()}-${pad2(now.getMonth()+1)}`;
-  return state.lists.filter(l=>!isTodoList(l)).flatMap(l=>(l.purchases||[]).filter(p=>String(p.at).startsWith(key)).map(p=>({p,list:l})));
+  return state.lists.filter(l=>!isTodoList(l)).flatMap(l=>(l.purchases||[]).filter(p=>localMonthKey(p.at)===key).map(p=>({p,list:l})));
 }
 function deletePurchases(entries){
   if(!entries.length) return;
@@ -2562,7 +2620,7 @@ function deletePurchases(entries){
   persist(); renderAll();
   showActionToast(entries.length===1?`🗑 “${entries[0].p.text}” tolto dagli acquisti`:`🗑 ${entries.length} acquisti eliminati`,"Annulla",()=>{
     backup.forEach(({listId,p})=>{ const l=state.lists.find(x=>x.id===listId); if(!l) return;
-      if(state.deleted) delete state.deleted[String(p.id)];
+      unmarkDeleted(p.id);
       if(!Array.isArray(l.purchases)) l.purchases=[]; l.purchases.push(p); l.purchases.sort((a,b)=>String(a.at).localeCompare(String(b.at)));
       if(!l.history) l.history={}; const k=historyKey(p.text); const h=l.history[k]||{text:p.text,count:0,last:"",aisle:p.aisle||"",dates:[],qty:p.qty||1}; h.count+=1; l.history[k]=h; });
     persist(); renderAll();
@@ -2596,10 +2654,20 @@ function openPurchaseProduct(key){
       <span class="pu-tx"><b>${escapeHtml(whenLabel(e.p.at))}</b><small>${e.p.by?escapeHtml(personName(e.p.by)):"—"} · ${escapeHtml(e.list.emoji||"🛒")} ${escapeHtml(e.list.name)}${e.p.qty>1?` · ${e.p.qty}×`:""}</small></span>
       <button type="button" class="pu-del" data-i="${i}" aria-label="Elimina questo acquisto">🗑</button></div>`).join("")
     +(rows.length>1?`<button type="button" class="pu-del-all">🗑 Elimina tutti (${rows.length})</button>`:"");
-  purchaseOverlay(`${a.emoji} ${name}`,`${rows.length} ${rows.length===1?"volta":"volte"} a ${MESI[now.getMonth()].toLowerCase()}`,body,(ov,close)=>{
+  const year=productYearHtml(key); // v1.51.0 — F10: gli ultimi 12 mesi
+  purchaseOverlay(`${a.emoji} ${name}`,`${rows.length} ${rows.length===1?"volta":"volte"} a ${MESI[now.getMonth()].toLowerCase()}`,year+body,(ov,close)=>{
     ov.querySelectorAll(".pu-del").forEach(b=>b.addEventListener("click",()=>{ close(); deletePurchases([rows[Number(b.dataset.i)]]); }));
     ov.querySelector(".pu-del-all")?.addEventListener("click",async()=>{ close(); if(await askConfirm(`Eliminare tutti i ${rows.length} acquisti di “${name}” di questo mese?`,{ok:"Elimina",danger:true})) deletePurchases(rows); });
   });
+}
+/* v1.51.0 — F10: "negli ultimi 12 mesi" nel dettaglio di un prodotto: una barretta per mese e ogni quanto lo prendete. */
+function productYearHtml(key){
+  const {from,months}=productMonths(key,12), keys=Array.from({length:12},(_,i)=>monthAdd(from,i));
+  const tot=keys.reduce((s,k)=>s+(months[k]||0),0); if(tot<2) return "";
+  const first=keys.find(k=>months[k]>0), days=Math.max(1,daysBetweenISO(first+"-01",todayISO())+1), every=Math.max(1,Math.round(days/tot));
+  const max=Math.max(...keys.map(k=>months[k]||0),1), MS=["g","f","m","a","m","g","l","a","s","o","n","d"];
+  return `<div class="pu-year" aria-label="Negli ultimi 12 mesi: ${tot} volte"><p><b>Ultimi 12 mesi: ${tot} volte</b> · in media ogni ~${every} ${every===1?"giorno":"giorni"}</p>`
+    +`<div class="pu-year-bars" aria-hidden="true">${keys.map(k=>`<span title="${k}: ${months[k]||0}"><i style="height:${Math.round((months[k]||0)/max*100)}%"></i><small>${MS[Number(k.slice(5,7))-1]}</small></span>`).join("")}</div></div>`;
 }
 function openPurchasesMonth(){
   const map=new Map();
@@ -2724,7 +2792,7 @@ function markBought(list,it){
   const at=new Date().toISOString();
   if(!Array.isArray(list.purchases)) list.purchases=[];
   list.purchases.push({id:uid(),itemId:it.id,text:parseQty(it.text).text,qty:it.qty||1,aisle:it.aisle||guessAisle(it.text),at,by:myPerson()||""});
-  if(list.purchases.length>400) list.purchases.splice(0,list.purchases.length-400);
+  if(list.purchases.length>LOG_MAX) foldPurchases(state,list); // v1.51.0 — F10: i mesi più vecchi diventano un riassunto
   it.boughtAt=at;
 }
 function unmarkBought(list,it){
@@ -2805,8 +2873,8 @@ function suggestionMeta(s){
 }
 function listSuggestions(list,max=10){ return smartSuggestions(list,max); }
 function showActionToast(message,label,fn){
-  let toast=document.getElementById("appToast");
-  if(!toast){toast=document.createElement("div");toast.id="appToast";document.body.appendChild(toast);}
+  const toast=appToastEl(); toast.classList.remove("toast-error");
+
   toast.innerHTML=`<span>${escapeHtml(message)}</span><button type="button">${escapeHtml(label)}</button>`;
   toast.classList.add("show"); toast.style.pointerEvents="auto";
   toast.querySelector("button").onclick=()=>{ fn(); toast.classList.remove("show"); };
@@ -2983,8 +3051,11 @@ function openListDetail(listId){
         const urg=todo.filter(i=>i.prio==="high");
         if(urg.length){ const h=document.createElement("p"); h.className="list-aisle"; h.textContent=`🔥 Urgenti · ${urg.length}`; h.style.setProperty("--ac","var(--rust)"); todoBox.appendChild(h); urg.forEach(it=>todoBox.appendChild(itemRow(it))); }
         const order=aisleKeys();
+        // v1.50.0 — un reparto sconosciuto (dati vecchi o importati) finisce in "Altro": prima l'articolo spariva dalla lista
+        const aisleOfItem=i=>{ const k=i.aisle||guessAisle(i.text); return order.includes(k)?k:"altro"; };
         order.forEach(key=>{
-          const its=todo.filter(i=>i.prio!=="high"&&(i.aisle||guessAisle(i.text))===key);
+          const its=todo.filter(i=>i.prio!=="high"&&aisleOfItem(i)===key);
+
           if(!its.length) return;
           const a=aisleInfo(key), h=document.createElement("p"); h.className="list-aisle"; h.textContent=`${a.emoji} ${a.name}`; h.style.setProperty("--ac",aisleColor(a.key));
           todoBox.appendChild(h); its.forEach(it=>todoBox.appendChild(itemRow(it)));
@@ -3337,7 +3408,7 @@ function openListDetail(listId){
     function shopVis(){ if(shopOn&&node.isConnected) shopLockOn(); }
     document.addEventListener("visibilitychange",shopVis);
     function setShop(on){
-      shopOn=on; node.classList.toggle("shop-mode",on); document.body.classList.toggle("nd-shop",on);
+      shopOn=on; node.classList.toggle("shop-mode",on); document.body.classList.toggle("nd-shop",on); ndPresenceSync(); // v1.51.0 — F13
       if(on){ shopLockOn(); node.scrollTo({top:0}); showToast(navigator.wakeLock?"Modalità negozio: lo schermo resta acceso":"Modalità negozio"); }
       else { try{ if(shopLock) shopLock.release(); }catch(e){} shopLock=null; }
       paint();
@@ -3357,9 +3428,35 @@ function openListDetail(listId){
       showToast(found?`Prezzo trovato per ${found} su ${its.length}`:"Nessun prezzo indicato su quei siti");
     });
     listDetailRefresh=paint;
+    /* v1.51.0 — F13: "chi sta facendo la spesa". Solo per le liste della spesa: il telefono dice agli altri "sono in questa
+       lista" (con la modalità negozio, "sono al negozio"); in cima compare chi c'è dall'altra parte. */
+    if(!TD){ node.dataset.ndList=listId; const b=document.createElement("p"); b.className="nd-presence"; b.id="ndPresenceBanner"; b.hidden=true; b.setAttribute("role","status"); node.querySelector(".sheet-head")?.after(b); }
     paint();
+    ndPresenceSync();
   });
 }
+/* v1.51.0 — F13: presenza (vedi suite.js, A.track). Senza sincronizzazione o tempo reale ndPresence resta vuoto e non compare nulla. */
+var ndPresence=[];
+function ndPresenceSync(){
+  const S=window.syncNoiDue; if(!S||typeof S.track!=="function") return;
+  const node=document.querySelector("#sheetListDetail[data-nd-list]");
+  const visible=document.visibilityState!=="hidden";
+  const l=node&&node.isConnected&&visible?state.lists.find(x=>x.id===node.dataset.ndList):null;
+  const meta=l&&!isTodoList(l)?{p:myPerson()||"",l:l.id,s:node.classList.contains("shop-mode")?1:0}:null;
+  const prev=S.presence&&S.presence.meta;
+  if(JSON.stringify(prev||null)!==JSON.stringify(meta)) S.track(meta);
+  renderPresenceBanner();
+}
+function renderPresenceBanner(){
+  const b=document.getElementById("ndPresenceBanner"); if(!b) return;
+  const node=b.closest("[data-nd-list]"), me=myPerson();
+  const here=(ndPresence||[]).filter(m=>m&&m.l===node?.dataset.ndList&&(m.p==="a"||m.p==="b")&&m.p!==me);
+  if(!here.length){ b.hidden=true; b.textContent=""; return; }
+  const m=here.find(x=>x.s)||here[0];
+  b.textContent=m.s?`🛒 ${personName(m.p)} è al negozio con questa lista adesso`:`🛒 ${personName(m.p)} ha aperto questa lista adesso`;
+  b.hidden=false;
+}
+document.addEventListener("visibilitychange",()=>{ try{ ndPresenceSync(); }catch(e){} });
 /* Noi Due 1.5.2 — Dati del prodotto da un link (nome, foto, prezzo se il sito lo indica).
    Il browser non può leggere direttamente le pagine di altri siti, quindi passa da Microlink (gratuito, senza chiave). */
 const URL_RE=/https?:\/\/[^\s<>"]+/i;
@@ -3419,7 +3516,7 @@ async function confirmDeleteList(listId,after){
   persist(); renderAll(); if(typeof after==="function") after();
   showActionToast(`🗑 Lista “${copy.name}” eliminata`,"Annulla",()=>{
     if(state.lists.some(x=>x.id===copy.id)) return;
-    ids.forEach(id=>{ if(state.deleted) delete state.deleted[id]; });
+    unmarkDeleted(ids);
     state.lists.splice(Math.min(pos,state.lists.length),0,copy); persist(); renderAll(); showToast("Lista ripristinata");
   });
 }
@@ -3798,8 +3895,18 @@ document.getElementById("toggleCoupleBalance")?.addEventListener("click",toggleB
 /* ---------------- Noi Due 1.3.0 — Prodotti: codice a barre, foto, ricerca online ---------------- */
 function markDeleted(...ids){
   if(!state.deleted||typeof state.deleted!=="object") state.deleted={};
-  const d=todayISO();
-  ids.flat().forEach(id=>{ if(id) state.deleted[String(id)]=d; });
+  const d=todayISO(), at=new Date().toISOString();
+  ids.flat().forEach(id=>{ if(!id) return; id=String(id); state.deleted[id]=d;
+    // v1.50.0 — eliminato di nuovo dopo un ripristino: il ripristino non vale più
+    if(state.restored && state.restored[id] && state.restored[id][0]!=="-") state.restored[id]="-"+at; });
+}
+/* v1.50.0 — "Annulla" dopo un'eliminazione: togliere il segno solo su questo telefono non bastava, perché
+   nell'unione i segni dei due telefoni si sommano. "restored" (id → data e ora) vince sul segno di
+   eliminazione se è dello stesso giorno o successivo. I telefoni con la versione precedente lo ignorano. */
+function unmarkDeleted(...ids){
+  if(!state.restored||typeof state.restored!=="object") state.restored={};
+  const at=new Date().toISOString();
+  ids.flat().forEach(id=>{ if(!id) return; id=String(id); if(state.deleted) delete state.deleted[id]; state.restored[id]=at; });
 }
 const PRODUCT_DBS=[
   ["world.openfoodfacts.org","Open Food Facts"],
@@ -4255,6 +4362,7 @@ function openAddTransaction(txId,prefill=null){
     // I movimenti reali non possono avere una data futura: per quelli si usa Pianificato.
     dateInput.max = todayISO();
     noteInput.value = existing?.note || prefill?.note || "";
+    const receiptField=mountReceiptField(node.querySelector(".note-field"), existing?.receipt||""); // v1.51.0 — F8
 
     let catTouched=!!(existing?.categoryId||prefill?.categoryId);
     function renderCatChips(){
@@ -4324,6 +4432,9 @@ function openAddTransaction(txId,prefill=null){
       }
 
       const t = existing || {id:uid()};
+      { const rc=receiptField&&receiptField.get(); if(rc) t.receipt=rc; else delete t.receipt; } // v1.51.0 — F8
+      const beforeEdit=existing?JSON.parse(JSON.stringify(existing)):null; // v1.50.0 — per "Modificato · Annulla"
+      const budgetBefore=budgetCheckBefore(existing?existing.categoryId:selectedCategoryId,dateInput.value);
       t.date=dateInput.value; t.amount=amount; t.type=txType;
       t.name=transfer?transferName(selectedAccountId,destinationAccountId):nameInput.value.trim(); t.categoryId=transfer?null:selectedCategoryId; t.accountId=selectedAccountId; t.toAccountId=transfer?destinationAccountId:null; t.note=noteInput.value.trim();
       t.split=transfer?null:split.get();
@@ -4336,7 +4447,18 @@ function openAddTransaction(txId,prefill=null){
       viewYear = d.getFullYear(); viewMonth = d.getMonth();
       renderAll();
       close();
+      /* v1.50.0 — F6: avviso quando questa spesa fa passare l'85% o il 100% del budget di coppia della categoria.
+                   F12: dopo una modifica, "Modificato · Annulla" per 5 secondi. */
+      const budgetMsg=t.type==="expense"?budgetCrossMessage(t.categoryId,t.date,budgetBefore):"";
+      if(beforeEdit && stableStr(beforeEdit)!==stableStr(t)){
+        showActionToast(budgetMsg?`Modificato · ${budgetMsg}`:"✏️ Modificato","Annulla",()=>{
+          const cur=state.transactions.find(x=>x.id===beforeEdit.id); if(!cur) return;
+          Object.keys(cur).forEach(k=>delete cur[k]); Object.assign(cur,beforeEdit);
+          balanceCache.clear(); persist(); renderAll(); showToast("Modifica annullata");
+        });
+      } else if(budgetMsg) showToast(budgetMsg);
     });
+
   });
 }
 /* v1.10.7 — Il "+" apre sempre la stessa scelta, in tutte le sezioni tranne Altro. */
@@ -4350,10 +4472,11 @@ function openAddChoice(){
       <div class="movement-action-handle" aria-hidden="true"></div>
       <p class="movement-action-title">Cosa vuoi aggiungere?</p>
       <div class="movement-action-buttons add-choice-grid">
-        <button type="button" class="movement-action-btn add-recent" data-add-kind="tx"><span class="movement-action-icon" aria-hidden="true">＋</span><span>Spesa</span></button>
+        <button type="button" class="movement-action-btn add-recent add-main" data-add-kind="tx"><span class="movement-action-icon" aria-hidden="true">＋</span><span>Spesa</span></button>
         <button type="button" class="movement-action-btn add-settle-small" data-add-kind="settle"><span class="movement-action-icon" aria-hidden="true">🤝</span><span>Rimborso</span></button>
         <button type="button" class="movement-action-btn add-fixed" data-add-kind="fixed"><span class="movement-action-icon" aria-hidden="true">🔁</span><span>Spesa fissa</span></button>
         <button type="button" class="movement-action-btn add-list" data-add-kind="list"><span class="movement-action-icon" aria-hidden="true">🛒</span><span>Da comprare</span></button>
+        <button type="button" class="movement-action-btn add-todo" data-add-kind="todo"><span class="movement-action-icon" aria-hidden="true">✅</span><span>Da fare</span></button>
       </div>
       <button type="button" class="movement-action-cancel">Annulla</button>
     </div>`;
@@ -4362,13 +4485,26 @@ function openAddChoice(){
   overlay.querySelector('[data-add-kind="settle"]').addEventListener("click",go(()=>openSettleForm("all")));
   overlay.querySelector('[data-add-kind="fixed"]').addEventListener("click",go(()=>openRecurringForm()));
   overlay.querySelector('[data-add-kind="list"]').addEventListener("click",go(()=>{ if(state.lists.length===1) openListDetail(state.lists[0].id); else switchView("liste"); }));
+  // v1.50.0 — "Da fare" dal +: apre la lista To-do (o la fa scegliere se ce n'è più di una)
+  overlay.querySelector('[data-add-kind="todo"]').addEventListener("click",go(()=>openTodoFromPlus()));
+
   overlay.querySelector(".movement-action-cancel").addEventListener("click",()=>overlay.remove());
   overlay.addEventListener("click",e=>{if(e.target===overlay) overlay.remove();});
   document.body.appendChild(overlay);
   bindOverlaySwipeDismiss(overlay);
   requestAnimationFrame(()=>overlay.classList.add("show"));
 }
+function openTodoFromPlus(){
+  const todos=state.lists.filter(isTodoList);
+  if(todos.length===1){ openListDetail(todos[0].id); return; }
+  if(!todos.length){ switchView("liste"); showToast("Crea una lista ✅ To-do con “Nuova lista”"); return; }
+  if(!window.SuiteSync){ switchView("liste"); return; }
+  SuiteSync.modal(`<h3>In quale lista?</h3><div class="todo-pick">${todos.map(l=>`<button type="button" class="todo-pick-btn" data-todo-pick="${escapeHtml(l.id)}"><span aria-hidden="true">${escapeHtml(l.emoji)}</span><b>${escapeHtml(l.name)}</b><small>${(l.items||[]).filter(i=>!i.done).length} da fare</small></button>`).join("")}</div><div class="app-update-actions one"><button type="button" data-suite-close>Annulla</button></div>`,(wrap,close)=>{
+    wrap.querySelectorAll("[data-todo-pick]").forEach(b=>b.addEventListener("click",()=>{ close(); openListDetail(b.dataset.todoPick); }));
+  });
+}
 /* v1.10.8 — Trasferimento come sezione a sé dal "+": stesso stile del Prelievo ATM.
+
    Resta un movimento reale di tipo "transfer" (compare nei Movimenti recenti). */
 function openTransferForm(txId=null){
   const existing=txId?state.transactions.find(t=>t.id===txId&&t.type==="transfer"):null;
@@ -4450,7 +4586,6 @@ document.getElementById("fabAdd").addEventListener("click", e=>{
   e.preventDefault();e.stopPropagation();
   openAddChoice();
 });
-document.getElementById("toggleHomeBalance").addEventListener("click",toggleBalances);
 /* v1.24.0 — Un solo occhio, fermo in alto a destra in tutte le schede. */
 document.getElementById("toggleBalanceFixed")?.addEventListener("click",toggleBalances);
 
@@ -4461,14 +4596,60 @@ function openTrash(){
     (state.trash||[]).forEach(entry=>{
       const d=entry.data, row=document.createElement("div"); row.className="template-manage-row";
       row.innerHTML=`<span class="ic">🗑️</span><span class="info"><p class="nm">${labels[entry.kind]}</p><p class="sub">${escapeHtml(d.name || categoriesById()[d.categoryId]?.name || "Elemento eliminato")}</p></span><button class="pill-btn trash-restore">Ripristina</button>`;
-      row.querySelector(".trash-restore").addEventListener("click",()=>restoreTrashItem(entry.id)); list.appendChild(row);
+      // v1.50.0 — dopo il ripristino la riga sparisce e compare "Ripristinato" (prima restava lì e un secondo tocco non faceva nulla)
+      row.querySelector(".trash-restore").addEventListener("click",()=>{
+        if(restoreTrashItem(entry.id)===false) return;
+        row.remove(); empty.hidden=list.children.length>0;
+        showToast(`Ripristinato: ${d.name || labels[entry.kind] || "elemento"}`);
+      });
+      list.appendChild(row);
     });
     empty.hidden=list.children.length>0;
   });
 }
+
 document.getElementById("openTrashBtn").addEventListener("click",openTrash);
 
 /* ---------------- Transaction detail sheet ---------------- */
+/* v1.51.0 — F8: campo "Scontrino" nel pannello della spesa e foto a tutto schermo.
+   Solo se il telefono ha IndexedDB (altrimenti la foto finirebbe nei dati sincronizzati e li appesantirebbe). */
+function bindReceiptThumb(btn,getRef){
+  if(!btn) return;
+  const img=btn.querySelector("img");
+  const paint=()=>{ const ref=getRef(), src=ref?photoSrc(ref):""; img.src=src||""; img.hidden=!src; btn.classList.toggle("missing",!!ref&&!src); btn.title=ref&&!src?"Scontrino non ancora arrivato su questo telefono":""; };
+  const onPhoto=()=>{ if(!btn.isConnected){ document.removeEventListener("nd-photo",onPhoto); return; } paint(); };
+  document.addEventListener("nd-photo",onPhoto);
+  btn.addEventListener("click",()=>{ const src=photoSrc(getRef()); if(src) openReceiptView(src); else showToast("Lo scontrino non è ancora arrivato su questo telefono"); });
+  paint(); return paint;
+}
+function openReceiptView(src){
+  document.getElementById("ndReceiptView")?.remove();
+  const ov=document.createElement("div"); ov.id="ndReceiptView"; ov.className="nd-receipt-view"; ov.setAttribute("role","dialog"); ov.setAttribute("aria-modal","true"); ov.setAttribute("aria-label","Scontrino");
+  ov.innerHTML=`<img alt="Scontrino"><button type="button" class="sheet-close" aria-label="Chiudi">✕</button>`;
+  ov.querySelector("img").src=src;
+  ov.addEventListener("click",()=>ov.remove());
+  document.body.appendChild(ov); ov.querySelector("button").focus?.();
+}
+function mountReceiptField(after,initial){
+  if(!after||!PhotoStore.available) return null;
+  const row=document.createElement("div"); row.className="field-row receipt-field";
+  row.innerHTML=`<label>Scontrino (facoltativo)</label><div class="receipt-row"><button type="button" class="receipt-thumb" data-rc="view" aria-label="Vedi lo scontrino" hidden><img alt=""></button><button type="button" class="pill-btn" data-rc="cam">📷 Foto</button><button type="button" class="pill-btn" data-rc="gal">🖼️ Galleria</button><button type="button" class="pill-btn" data-rc="del" hidden>Togli</button></div>`
+    +`<input type="file" accept="image/*" capture="environment" data-rc="incam" hidden><input type="file" accept="image/*" data-rc="ingal" hidden>`;
+  after.after(row);
+  let value=initial||"";
+  const q=k=>row.querySelector(`[data-rc="${k}"]`);
+  const thumb=bindReceiptThumb(q("view"),()=>value);
+  const paint=()=>{ q("view").hidden=!value; q("del").hidden=!value; q("cam").textContent=value?"📷 Cambia":"📷 Foto"; thumb&&thumb(); };
+  const take=async input=>{ const file=input.files&&input.files[0]; input.value=""; if(!file) return;
+    try{ value=await compressPhoto(file,1100,0.7); paint(); }catch(e){ showToast("Foto non leggibile"); } };
+  q("cam").addEventListener("click",()=>q("incam").click());
+  q("gal").addEventListener("click",()=>q("ingal").click());
+  q("incam").addEventListener("change",()=>take(q("incam")));
+  q("ingal").addEventListener("change",()=>take(q("ingal")));
+  q("del").addEventListener("click",()=>{ value=""; paint(); });
+  paint();
+  return {get:()=>value};
+}
 function openTxDetail(txId){
   const t = state.transactions.find(x=>x.id===txId);
   if(!t) return;
@@ -4484,7 +4665,9 @@ function openTxDetail(txId){
       <div class="tx-detail-row"><span class="k">Data</span><span class="v">${t.date.split("-").reverse().join("/")}</span></div>
       ${t.recurringId?`<div class="tx-detail-row"><span class="k">Origine</span><span class="v">Movimento ricorrente</span></div>`:t.plannedId?`<div class="tx-detail-row"><span class="k">Origine</span><span class="v">Movimento pianificato</span></div>`:""}
       ${t.note?`<div class="tx-detail-row"><span class="k">Nota</span><span class="v">${escapeHtml(t.note)}</span></div>`:""}
+      ${t.receipt?`<div class="tx-detail-row"><span class="k">Scontrino</span><span class="v"><button type="button" class="receipt-thumb" id="txReceiptView" aria-label="Vedi lo scontrino"><img alt=""></button></span></div>`:""}
     `;
+    if(t.receipt) bindReceiptThumb(node.querySelector("#txReceiptView"),()=>t.receipt); // v1.51.0 — F8
     // Il tap singolo mostra solo il riepilogo. Modifica/Duplica/Elimina restano nel menu da pressione prolungata.
     node.querySelector(".detail-actions")?.remove();
     node.querySelector("#deleteTxBtn")?.remove();
@@ -4923,22 +5106,29 @@ function csvCell(value){
   const text=String(value ?? "");
   return /[;"\n\r]/.test(text) ? `"${text.replace(/"/g,'""')}"` : text;
 }
+/* v1.50.0 — CSV pensato per la coppia (prima le colonne erano quelle di Bilancio: conto, macrocategoria sempre vuota…).
+   Colonne: Data, Nome, Categoria, Gruppo, Pagato da, Divisione, Quota di ciascuno, Importo, Nota, Tipo. */
 function exportTransactionsCsv(){
-  const cats=categoriesById(), macros=macroCategoriesById(), accs=accountsById();
-  const rows=[["Data","Tipo","Nome","Categoria","Macrocategoria","Conto","Conto destinazione","Importo","Nota","Origine"]];
+  const cats=categoriesById(), grs=groupsById();
+  const nA=personName("a"), nB=personName("b"), money=v=>Number(v||0).toFixed(2).replace(".",",");
+  const payer=id=>{ const o=accOwner(id); return o==="a"||o==="b"?personName(o):"Cassa comune"; };
+  const rows=[["Data","Nome","Categoria","Gruppo","Pagato da","Divisione",`Quota ${nA}`,`Quota ${nB}`,"Importo","Nota","Tipo"]];
   state.transactions.slice().sort((a,b)=>a.date.localeCompare(b.date)||a.id.localeCompare(b.id)).forEach(t=>{
-    const cat=cats[t.categoryId], macro=cat?macros[cat.macroCategoryId]:null;
+    const cat=cats[t.categoryId], owner=accOwner(t.accountId), transfer=t.type==="transfer";
+    let qa="", qb="";
+    if(!transfer&&!t.isBalanceAdjustment&&(owner==="a"||owner==="b")){ const sA=splitShareA(t.split,owner,t.type,t.groupId); qa=money(t.amount*sA); qb=money(t.amount*(1-sA)); }
+    const g=transfer?(t.settleAlloc?"Tutti i gruppi":grs[groupOf(t)]?.name||""):(grs[groupOf(t)]?.name||"");
     rows.push([
       t.date,
-      t.type==="income"?"Entrata":t.type==="expense"?"Uscita":"Trasferimento",
-      t.name||"",
+      transfer?(isCoupleSettle(t)?`${payer(t.accountId)} → ${payer(t.toAccountId)}`:(t.name||"")):(t.name||""),
       cat?.name||"",
-      macro?.name||"",
-      accs[t.accountId]?.name||"",
-      accs[t.toAccountId]?.name||"",
-      Number(t.amount||0).toFixed(2).replace(".",","),
+      g,
+      payer(t.accountId),
+      transfer?"":splitLabel(t),
+      qa, qb,
+      money(t.amount),
       t.note||"",
-      t.recurringId?"Ricorrente":t.plannedId?"Pianificata":t.isBalanceAdjustment?"Rettifica saldo":"Manuale"
+      transfer?(isCoupleSettle(t)?"Rimborso":t.atm?"Prelievo":"Trasferimento"):t.type==="income"?"Entrata":(t.recurringId?"Spesa fissa":"Spesa")
     ]);
   });
   const csv="\ufeff"+rows.map(row=>row.map(csvCell).join(";")).join("\r\n");
@@ -5013,21 +5203,70 @@ function compareById(a,b){
   B.forEach((v,k)=>{ if(!A.has(k)) onlyB++; });
   return {onlyA,onlyB,diff};
 }
-function mergeStates(local,inc,prefer){
+/* v1.50.0 — Unione a tre vie (B2). Prima, quando tutti e due i telefoni avevano modifiche non inviate, per ogni
+   elemento vinceva la copia intera del documento salvato per ultimo: se Gaetano spuntava "Latte" e Ilaria subito dopo
+   "Pane", la spunta di Gaetano spariva. Ora si confronta ogni elemento con la "base", cioè l'ultima versione su cui i
+   due telefoni erano d'accordo (la tiene suite.js dopo ogni sincronizzazione):
+   - cambiato solo da una parte → vince quella parte;
+   - cambiato da tutte e due → campo per campo; solo se lo stesso campo è cambiato da tutte e due vince la copia
+     più recente (come prima).
+   Nessun campo nuovo nei dati: i telefoni con la versione precedente continuano a funzionare come prima.
+   Senza base (prima sincronizzazione, importazione di un backup) il comportamento è quello di prima. */
+function stableStr(x){
+  if(x===undefined) return "u";
+  if(x===null||typeof x!=="object") return JSON.stringify(x);
+  if(Array.isArray(x)) return "["+x.map(stableStr).join(",")+"]";
+  return "{"+Object.keys(x).filter(k=>x[k]!==undefined).sort().map(k=>JSON.stringify(k)+":"+stableStr(x[k])).join(",")+"}";
+}
+function merge3(f,s,b,skip){
+  // f = copia che perde sui conflitti, s = copia che vince, b = base (o undefined)
+  if(!f) return s; if(!s) return f;
+  const fs=stableStr(f), ss=stableStr(s);
+  if(fs===ss || !b) return s;
+  const bs=stableStr(b);
+  if(fs===bs) return s;      // cambiato solo in s
+  if(ss===bs) return f;      // cambiato solo in f
+  const out={}, keys=new Set([...Object.keys(f),...Object.keys(s),...Object.keys(b)]);
+  keys.forEach(k=>{
+    if(skip&&skip.has(k)){ if(s[k]!==undefined) out[k]=s[k]; else if(f[k]!==undefined) out[k]=f[k]; return; }
+    const fv=stableStr(f[k]), sv=stableStr(s[k]), bv=stableStr(b[k]);
+    const v = fv===sv ? s[k] : fv===bv ? s[k] : sv===bv ? f[k] : s[k];
+    if(v!==undefined) out[k]=v;
+  });
+  return out;
+}
+function restoredWins(restored,tomb,id){
+  const r=restored&&restored[id]; if(typeof r!=="string"||r[0]==="-") return false;
+  const d=new Date(r); if(isNaN(d)) return false;
+  return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`>=String(tomb[id]||"");
+}
+function mergeRestored(a,b){
+  const out={}, ts=v=>Date.parse(String(v||"").replace(/^-/,""))||0;
+  [a,b].forEach(m=>Object.entries(m&&typeof m==="object"?m:{}).forEach(([k,v])=>{ if(typeof v==="string"&&(ts(v)>ts(out[k])||(ts(v)===ts(out[k])&&(out[k]==null||v[0]==="-")))) out[k]=v; })); /* a parità di ora vince la nuova eliminazione */
+  return out;
+}
+function mergeStates(local,inc,prefer,opts={}){
+  const base=opts.base||null;
   const tomb={...(local.deleted||{}),...(inc.deleted||{})};
-  const trashIds=new Set([...(local.trash||[]),...(inc.trash||[])].map(e=>e?.data?.id).filter(Boolean));
-  const gone=id=>!!tomb[id]||trashIds.has(id);
+  const restored=mergeRestored(local.restored,inc.restored);
+  // v1.50.0 — le voci di cestino già ripristinate (segnate come eliminate) non contano più
+  const trashIds=new Set([...(local.trash||[]),...(inc.trash||[])].filter(e=>e&&!tomb[e.id]).map(e=>e?.data?.id).filter(Boolean));
+  const gone=id=>(!!tomb[id]&&!restoredWins(restored,tomb,id))||trashIds.has(id);
   const [first,second]=prefer==="local"?[inc,local]:[local,inc]; // second vince sui doppioni
-  const mergeArr=(a=[],b=[],{keepGone=false}={})=>{ const mp=new Map(); a.forEach(x=>mp.set(x.id,x)); b.forEach(x=>mp.set(x.id,x)); return [...mp.values()].filter(x=>keepGone||!gone(x.id)); };
+  const idx=arr=>{ const m=new Map(); (arr||[]).forEach(x=>{ if(x&&x.id!=null) m.set(x.id,x); }); return m; };
+  const baseIdx={}; ["accounts","macroCategories","categories","groups","recurring","planned","transactions","lists"].forEach(k=>{ baseIdx[k]=idx(base&&base[k]); });
+  const baseItems=idx(base?(base.lists||[]).flatMap(l=>l.items||[]):[]);
+  const mergeArr=(a=[],b=[],{keepGone=false,bIdx=null}={})=>{ const mp=new Map(); a.forEach(x=>mp.set(x.id,x)); b.forEach(x=>{ const p=mp.get(x.id); mp.set(x.id,p&&bIdx?merge3(p,x,bIdx.get(x.id)):x); }); return [...mp.values()].filter(x=>keepGone||!gone(x.id)); };
   const out={...first,...second};
-  ["accounts","macroCategories","categories","groups","recurring","planned","transactions"].forEach(k=>{ out[k]=mergeArr(first[k],second[k]); });
-  out.trash=mergeArr(first.trash,second.trash,{keepGone:true}).sort((x,y)=>String(y.deletedAt).localeCompare(String(x.deletedAt)));
-  const lists=new Map();
+  ["accounts","macroCategories","categories","groups","recurring","planned","transactions"].forEach(k=>{ out[k]=mergeArr(first[k],second[k],{bIdx:base?baseIdx[k]:null}); });
+  out.trash=mergeArr(first.trash,second.trash,{keepGone:true}).filter(e=>!tomb[e.id]).sort((x,y)=>String(y.deletedAt).localeCompare(String(x.deletedAt)));
+  const lists=new Map(), LIST_PARTS=new Set(["items","purchases","doneLog","trash"]);
   (first.lists||[]).forEach(l=>lists.set(l.id,{...l,items:[...(l.items||[])]}));
-  (second.lists||[]).forEach(l=>{ const prev=lists.get(l.id); lists.set(l.id,{...(prev||{}),...l,items:mergeArr(prev?.items||[],l.items||[]),
+  (second.lists||[]).forEach(l=>{ const prev=lists.get(l.id); const meta=prev&&base?merge3(prev,l,baseIdx.lists.get(l.id),LIST_PARTS):l; lists.set(l.id,{...(prev||{}),...meta,items:mergeArr(prev?.items||[],l.items||[],{bIdx:base?baseItems:null}),
+
     // v1.19.0 — acquisti e cestino delle liste: si sommano quelli dei due telefoni.
-    purchases:mergeArr(prev?.purchases||[],l.purchases||[]).sort((a,b)=>String(a.at).localeCompare(String(b.at))).slice(-400),
-    doneLog:mergeArr(prev?.doneLog||[],l.doneLog||[]).sort((a,b)=>String(a.at).localeCompare(String(b.at))).slice(-400),
+    purchases:mergeArr(prev?.purchases||[],l.purchases||[]).sort((a,b)=>String(a.at).localeCompare(String(b.at))), // v1.51.0 — F10: il limite lo applica foldPurchases più sotto
+    doneLog:mergeArr(prev?.doneLog||[],l.doneLog||[]).sort((a,b)=>String(a.at).localeCompare(String(b.at))).slice(-LOG_MAX),
     trash:mergeArr(prev?.trash||[],l.trash||[]).sort((a,b)=>String(b.deletedAt).localeCompare(String(a.deletedAt))).slice(0,200)}); });
   // Stessa cosa aggiunta da tutti e due (es. "Latte" ancora da comprare): resta una volta sola.
   out.lists=[...lists.values()].filter(l=>!gone(l.id)).map(l=>{ const seenText=new Set(); return {...l,items:l.items.filter(i=>!gone(i.id)).filter(i=>{ if(i.done) return true; const k=normName(i.text); if(seenText.has(k)) return false; seenText.add(k); return true; })}; });
@@ -5038,7 +5277,12 @@ function mergeStates(local,inc,prefer){
   out.planned=out.planned.filter(p=>!out.transactions.some(t=>t.plannedId===p.id&&t.date===p.date));
   { const seenF=new Set(); out.favorites=[...(second.favorites||[]),...(first.favorites||[])].filter(f=>{ const k=normName(f.text); if(!k||seenF.has(k)||gone(f.id)) return false; seenF.add(k); return true; }); }
   out.deleted=tomb;
-  out.couple={...second.couple,lastGroupId:local.couple?.lastGroupId||null};
+  // v1.51.0 — F10: riassunti mensili degli acquisti dei due telefoni, poi il limite dei 1500 acquisti per lista
+  { const pa=mergeArchive(local.purchaseArchive,inc.purchaseArchive); if(Object.keys(pa).length) out.purchaseArchive=pa; else delete out.purchaseArchive;
+    (out.lists||[]).forEach(l=>{ if(Array.isArray(l.purchases)) foldPurchases(out,l); }); }
+  if(Object.keys(restored).length) out.restored=restored;
+  out.couple={...(base&&first.couple&&second.couple?merge3(first.couple,second.couple,base.couple):second.couple),lastGroupId:local.couple?.lastGroupId||null};
+
   out.mainAccountId=out.accounts.some(a=>a.id===local.mainAccountId)?local.mainAccountId:(out.accounts.some(a=>a.id===second.mainAccountId)?second.mainAccountId:null);
   delete out.exportedAt;
   return out;
@@ -5084,6 +5328,12 @@ function openImportChoice(parsed,fileName){
     if(c.onlyA) parts.push(`${c.onlyA} solo su questo telefono`);
     if(c.diff) parts.push(`${c.diff} ${c.diff===1?"diverso":"diversi"} tra i due`);
     node.querySelector("#importDiff").textContent=parts.length?parts.join(" · ")+".":"I movimenti sono uguali nei due.";
+    /* v1.50.0 — I segni di eliminazione durano 180 giorni: unendo un backup più vecchio ricompaiono cose eliminate. */
+    { const stamp=Date.parse(parsed.exportedAt||parsed.updatedAt||""), days=isNaN(stamp)?null:Math.floor((Date.now()-stamp)/86400000);
+      if(days!=null&&days>180){ const w=document.createElement("p"); w.className="import-old-warn"; w.setAttribute("role","note");
+        w.textContent=`⚠️ Questo backup ha ${days} giorni: con “Unisci” possono ricomparire cose eliminate più di 6 mesi fa. Meglio “Sostituisci” oppure “Tieni questo telefono”.`;
+        node.querySelector("#importDiff").after(w); } }
+
     let prefer=(inc.updatedAt||parsed.exportedAt||"")>(local.updatedAt||"")?"backup":"local";
     const toggle=node.querySelector("#importPrefer");
     const paint=()=>toggle.querySelectorAll(".type-opt").forEach(b=>b.classList.toggle("active",b.dataset.prefer===prefer));
@@ -5119,12 +5369,49 @@ document.getElementById("importFile").addEventListener("change", (e)=>{
 });
 renderUndoImport();
 
+/* v1.50.0 — Azzera con la sincronizzazione attiva: prima si svuotava anche il telefono dell'altra persona senza dirlo
+   (o, se aveva modifiche in sospeso, tornava una parte dei dati vecchi). Ora si sceglie:
+   - "Azzera per tutti e due": prima una copia automatica, poi tutti gli elementi vengono segnati come eliminati,
+     così l'unione con l'altro telefono non li fa ricomparire;
+   - "Scollega e azzera solo questo telefono": esce dalla sincronizzazione e svuota solo qui. */
+function chooseResetScope(){
+  return new Promise(resolve=>{
+    if(!window.SuiteSync){ resolve("local"); return; }
+    const me=myPerson(), who=me?personName(me==="a"?"b":"a"):"l'altra persona";
+    SuiteSync.modal(`<h3>Azzera tutti i dati</h3><p class="suite-modal-text">La sincronizzazione è attiva: i dati sono condivisi con ${escapeHtml(who)}. Cosa vuoi azzerare?</p>
+      <div class="reset-scope"><button type="button" class="reset-opt danger" data-scope="both"><b>Azzera per tutti e due</b><small>Prima salvo una copia automatica su questo telefono (Altro › Copie automatiche).</small></button>
+      <button type="button" class="reset-opt" data-scope="local"><b>Scollega e azzera solo questo telefono</b><small>Esci dalla sincronizzazione: l'altro telefono e la copia online restano come sono.</small></button></div>
+      <div class="app-update-actions one"><button type="button" data-suite-close>Annulla</button></div>`,(wrap,close)=>{
+      let done=false; const end=v=>{ if(done) return; done=true; close(); resolve(v); };
+      wrap.querySelectorAll("[data-scope]").forEach(b=>b.addEventListener("click",()=>end(b.dataset.scope)));
+      wrap.querySelector("[data-suite-close]").addEventListener("click",()=>end(null));
+      wrap.addEventListener("click",e=>{ if(e.target===wrap) end(null); });
+    });
+  });
+}
 document.getElementById("resetBtn").addEventListener("click", async ()=>{
-  if(!await askConfirm("Questa azione elimina definitivamente tutti i conti, categorie, movimenti e ricorrenti. Continuare?",{ok:"Continua"})) return;
+  const synced=!!(window.SuiteSync&&SuiteSync.signedIn&&syncNoiDue);
+  let scope="local";
+  if(synced){ scope=await chooseResetScope(); if(!scope) return; }
+  const msg=scope==="both"?"Elimini movimenti, spese fisse, liste e categorie su questo telefono E su quello dell'altra persona. Continuare?":"Questa azione elimina definitivamente tutti i conti, categorie, movimenti e ricorrenti. Continuare?";
+  if(!await askConfirm(msg,{ok:"Continua"})) return;
   if(!await askConfirm("Sei davvero sicuro? L'operazione non è reversibile.",{ok:"Azzera tutto"})) return;
-  state = seedState();
+  if(scope==="both"){
+    try{ await AutoBackup.save("prima di azzera"); }catch(e){}
+    const old=state, ids=[];
+    ["transactions","recurring","planned","categories","groups","lists","trash"].forEach(k=>(old[k]||[]).forEach(x=>x&&x.id&&ids.push(x.id)));
+    allListItems(old).forEach(i=>ids.push(i.id)); (old.favorites||[]).forEach(f=>f.id&&ids.push(f.id));
+    state=seedState(); state.couple={...state.couple,a:old.couple.a,b:old.couple.b,onboarded:true};
+    state.deleted={...(old.deleted||{})}; markDeleted(ids);
+    sanitizeCouple(state);
+  } else {
+    if(synced) SuiteSync.signOut("noidue");
+    state = seedState();
+  }
   persist(); renderAll();
+  showToast(scope==="both"?"Dati azzerati su tutti e due i telefoni":"Dati azzerati su questo telefono");
 });
+
 
 document.addEventListener("visibilitychange",()=>{
   if(document.visibilityState!=="visible") return;
@@ -5132,6 +5419,8 @@ document.addEventListener("visibilitychange",()=>{
   generateRecurringTransactions(false);
   renderAll();
 });
+// v1.51.0 — T5: anche al ritorno dalla cache del browser (iPhone, pagina "congelata") si ridisegna tutto
+window.addEventListener("pageshow",e=>{ if(e.persisted){ generateRecurringTransactions(false); renderAll(); } });
 
 /* ---------------- Service worker / aggiornamenti PWA ---------------- */
 function showAppUpdatePrompt(registration){
@@ -5235,36 +5524,75 @@ PhotoStore.loadAll().then(()=>{
   offloadPhotos();
   if(JSON.stringify(state).length!==before) safeSetLocalStorage(STORAGE_KEY, JSON.stringify(state));
   const used=new Set();
-  const collect=s=>allListItems(s).forEach(it=>{ const p=String(it.photo||""); if(p.startsWith("idb:")) used.add(p.slice(4)); });
+  const collect=s=>photoHolders(s).forEach(({o,f})=>{ const p=String(o[f]||""); if(p.startsWith("idb:")) used.add(p.slice(4)); }); // v1.51.0 — anche gli scontrini
   collect(state);
   try{ const pre=localStorage.getItem(PRE_IMPORT_KEY); if(pre) collect(JSON.parse(pre)); }catch(e){}
   PhotoStore.prune(used).catch(()=>{});
   if(typeof listDetailRefresh==="function") listDetailRefresh();
-  renderAll();
-}).catch(()=>{});
+  startupRendered=true; renderAll();
+}).catch(()=>startupRender());
+/* v1.51.0 — T5: all'avvio l'app si ridisegnava tutta 3 volte (al primo fotogramma, dopo le foto e a 950 ms) più 3 volte la
+   Home. Ora il ridisegno completo è uno solo: dopo il caricamento delle foto (o al più tardi a 400 ms, se le foto tardano).
+   Restano tutti i ridisegni della Home contro la "Home bianca" su iPhone (subito, al primo fotogramma, a 650 ms e quando
+   sparisce la schermata di caricamento) e quelli al ritorno sull'app (visibilitychange e pageshow). */
+var startupRendered=false;
+function startupRender(){ if(startupRendered) return; startupRendered=true; renderAll(); }
+function repaintHomeIfActive(){ if(activeView!=="home") return; try{ renderHeader(); renderHome(); }catch(e){ console.error("home",e); } }
 ensureInitialHome();
 requestAnimationFrame(()=>{
   ensureInitialHome();
-  renderAll();
+  setTimeout(startupRender,400);
 });
 setTimeout(()=>{
   ensureInitialHome();
   appLoader.style.opacity="0";
-  setTimeout(()=>{appLoader.remove();renderAll();},300);
+  setTimeout(()=>{appLoader.remove();startupRender();repaintHomeIfActive();},300);
 },650);
 
 
 
 
 
+/* v1.50.0 — Pannelli e tastiera: con un campo attivo dentro un pannello, il pannello si alza sopra la tastiera e non è più
+   alto dello spazio visibile (visualViewport), così i pulsanti in fondo non finiscono sotto i tasti. Da provare sull'iPhone. */
+(function(){
+  const vv=window.visualViewport; if(!vv) return;
+  const root=document.documentElement;
+  const upd=()=>{
+    const a=document.activeElement;
+    const inSheet=!!(a&&a.closest&&a.closest("#overlayRoot .sheet")&&/^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName));
+    const kb=Math.max(0,Math.round(window.innerHeight-vv.height-vv.offsetTop));
+    if(inSheet&&kb>80){ root.classList.add("kb-open"); root.style.setProperty("--kb",kb+"px"); root.style.setProperty("--vvh",Math.round(vv.height)+"px"); }
+    else if(root.classList.contains("kb-open")){ root.classList.remove("kb-open"); root.style.removeProperty("--kb"); root.style.removeProperty("--vvh"); }
+  };
+  vv.addEventListener("resize",upd); vv.addEventListener("scroll",upd);
+  document.addEventListener("focusin",()=>setTimeout(upd,60)); document.addEventListener("focusout",()=>setTimeout(upd,150));
+})();
 // v1.9.2 — La copertura della barra di stato appare solo quando si scorre.
+
 (function(){
   const upd=()=>document.documentElement.classList.toggle("is-scrolled",window.scrollY>4);
   window.addEventListener("scroll",upd,{passive:true}); upd();
 })();
 
+/* v1.50.0 — Avviso quando i dati del telefono non si leggevano (vedi load()). */
+setTimeout(()=>{
+  if(!loadFailed||!window.SuiteSync) return;
+  const synced=SuiteSync.signedIn;
+  SuiteSync.modal(`<h3>⚠️ Dati non leggibili</h3><p class="suite-modal-text">I dati salvati su questo telefono non si leggono più. Ne ho messo da parte una copia così com'è.</p>
+    <p class="suite-modal-text">${synced?"Sto riscaricando i dati dalla sincronizzazione di coppia: aspetta qualche secondo prima di modificare qualcosa.":"Puoi ripristinarli da Altro › Copie automatiche oppure da Altro › Importa backup."}</p>
+    <div class="app-update-actions"><button type="button" data-corrupt-dl>Scarica la copia</button><button type="button" class="app-update-now" data-suite-close>Ho capito</button></div>`,(wrap)=>{
+    wrap.querySelector("[data-corrupt-dl]").addEventListener("click",()=>{
+      const raw=localStorage.getItem(CORRUPT_KEY)||""; if(!raw){ showToast("Copia non disponibile"); return; }
+      const url=URL.createObjectURL(new Blob([raw],{type:"text/plain"})); const a=document.createElement("a"); a.href=url; a.download=`noidue-dati-illeggibili-${todayISO()}.txt`;
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1000);
+    });
+  });
+},1400);
 // Primo avvio: chiede i nomi della coppia una volta sola.
-setTimeout(()=>{ if(!state.couple.onboarded && /^Persona 1$/.test(state.couple.a.name) && /^Persona 2$/.test(state.couple.b.name) && !state.transactions.length){ state.couple.onboarded=true; persist(); openCoupleForm(true); } },900);
+
+setTimeout(()=>{ if(!loadFailed && !state.couple.onboarded &&
+ /^Persona 1$/.test(state.couple.a.name) && /^Persona 2$/.test(state.couple.b.name) && !state.transactions.length){ state.couple.onboarded=true; persist(); openCoupleForm(true); } },900);
 
 /* Promemoria backup comune alle 4 app (30 giorni, al massimo una volta a settimana). */
 setTimeout(()=>{ if(window.SuiteBackup) SuiteBackup.maybe({app:"Noi Due",key:"noidue",last:localStorage.getItem("noidue_last_backup"),hasData:state.transactions.length>0||allListItems(state).length>0,onExport:exportBackup}); },3000);
@@ -5278,37 +5606,195 @@ var syncNoiDue = window.SuiteSync ? SuiteSync.register({
   app:"noidue", name:"Noi Due", scope:"couple",
   editorTag:()=>myPerson(),
   getLocal:()=>state,
-  hasLocalData:()=>state.transactions.length>0||allListItems(state).length>0,
+  // v1.50.0 — con i dati locali illeggibili (B5) il telefono risulta vuoto finché non ha riscaricato la copia online
+  hasLocalData:()=>!loadRecovering&&(state.transactions.length>0||allListItems(state).length>0),
   localUpdatedAt:()=>state.updatedAt||null,
-  merge:(local,remote,remoteNewer)=>{
+  merge:(local,remote,remoteNewer,base)=>{
     const inc=alignBackup(JSON.parse(JSON.stringify(local)),migrate(JSON.parse(JSON.stringify(remote))));
-    return mergeStates(JSON.parse(JSON.stringify(local)),inc,remoteNewer?"backup":"local");
+    // v1.50.0 — base = ultima versione comune ai due telefoni (unione a tre vie, vedi mergeStates)
+    let B=null; try{ if(base&&base.accounts&&base.categories) B=alignBackup(JSON.parse(JSON.stringify(local)),migrate(JSON.parse(JSON.stringify(base)))); }catch(e){ B=null; }
+    return mergeStates(JSON.parse(JSON.stringify(local)),inc,remoteNewer?"backup":"local",{base:B});
   },
   toast:(m)=>showToast(m),
   noPrune:true,
   setLocal:(data,info)=>{
     const inc=info&&info.merged?data:alignBackup(JSON.parse(JSON.stringify(state)),migrate(JSON.parse(JSON.stringify(data))));
     const beforeItems=new Set(allListItems(state).map(i=>i.id)), beforeTx=new Set(state.transactions.map(t=>t.id));
+    const before=state;
     state=migrate(inc); balanceCache.clear(); offloadPhotos();
     if(!(info&&info.restored)) notifyPartnerChanges(beforeItems,beforeTx);
+    if(!(info&&info.restored)) try{ logPartnerChanges(before,state); }catch(e){}
+    loadRecovering=false; corruptSaved=true; // v1.50.0 — copia online ricevuta: da qui si salva normalmente
     safeSetLocalStorage(STORAGE_KEY, JSON.stringify(state));
     renderAll(); if(typeof listDetailRefresh==="function") listDetailRefresh();
   },
   afterPush:async(S)=>{
     const done=uploadedSet();
-    for(const it of allListItems(state)){
-      const p=String(it.photo||""); if(!p.startsWith("idb:")) continue;
+    for(const {o,f} of photoHolders(state)){ // v1.51.0 — anche gli scontrini (F8): se lo spazio online non c'è, l'errore si ignora
+      const p=String(o[f]||""); if(!p.startsWith("idb:")) continue;
       const key=p.slice(4); if(done.has(key)||!PhotoStore.has(key)) continue;
       const blob=await (await fetch(PhotoStore.data(p))).blob();
       await S.uploadPhoto(`coppia/${S.coupleId}/${key}.jpg`,blob);
       markUploaded(key);
     }
   },
-  onStatus:()=>{ if(typeof pushOnSyncStatus==="function") pushOnSyncStatus(); },
+  onPresence:(list)=>{ ndPresence=Array.isArray(list)?list:[]; renderPresenceBanner(); }, // v1.51.0 — F13
+  onStatus:(s)=>{ if(s==="ok"||s==="off") loadRecovering=false; if(typeof pushOnSyncStatus==="function") pushOnSyncStatus(); if(typeof renderSyncDot==="function") renderSyncDot(); },
 }) : null;
+
 (function(){ const slot=document.getElementById("suiteSyncSlot"); if(slot&&window.SuiteSync) slot.innerHTML=SuiteSync.cardHtml("noidue",{cls:"section-block suite-sync-block",h:"h2"}); })();
 
-/* ---------------- v1.13.0 — Notifiche push "Il tuo partner ha aggiunto/rimosso qualcosa" ----------------
+/* =========================================================
+   v1.50.0 — F2: copie automatiche sul telefono (IndexedDB "noidue_autobackup").
+   Una al giorno alla prima apertura (le ultime 7) e una a settimana (le ultime 4), compresse se il telefono lo
+   permette. Le foto non ci sono (restano nel telefono). Si ripristinano da Altro › Dati › Copie automatiche.
+   ========================================================= */
+const AutoBackup=(()=>{
+  let dbp=null;
+  const ok=!!window.indexedDB;
+  function db(){ if(!ok) return Promise.reject(new Error("no idb")); if(!dbp) dbp=new Promise((res,rej)=>{ const r=indexedDB.open("noidue_autobackup",1); r.onupgradeneeded=()=>r.result.createObjectStore("copies"); r.onsuccess=()=>res(r.result); r.onerror=()=>rej(r.error); }); return dbp; }
+  function tx(mode,fn){ return db().then(d=>new Promise((res,rej)=>{ const t=d.transaction("copies",mode), st=t.objectStore("copies"); const out=fn(st); t.oncomplete=()=>res(out&&out.result); t.onerror=()=>rej(t.error); t.onabort=()=>rej(t.error); })); }
+  async function pack(text){
+    if(window.CompressionStream&&window.Response){ try{ const s=new Blob([text]).stream().pipeThrough(new CompressionStream("gzip")); return {gz:true,data:await new Response(s).blob()}; }catch(e){} }
+    return {gz:false,data:text};
+  }
+  async function unpack(v){
+    if(v.gz){ const s=v.data.stream().pipeThrough(new DecompressionStream("gzip")); return await new Response(s).text(); }
+    return typeof v.data==="string"?v.data:await v.data.text();
+  }
+  function weekKey(d){ const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())); const day=t.getUTCDay()||7; t.setUTCDate(t.getUTCDate()+4-day); const y=new Date(Date.UTC(t.getUTCFullYear(),0,1)); return `${t.getUTCFullYear()}-W${pad2(Math.ceil(((t-y)/86400000+1)/7))}`; }
+  async function list(){
+    const keys=await tx("readonly",st=>st.getAllKeys()); const vals=await tx("readonly",st=>st.getAll());
+    return (keys||[]).map((k,i)=>({key:String(k),...vals[i]})).sort((a,b)=>String(b.at).localeCompare(String(a.at)));
+  }
+  async function save(reason="giornaliera"){
+    const text=JSON.stringify(state), p=await pack(text), now=new Date(), s=stateSummary(state);
+    const rec={at:now.toISOString(),reason,gz:p.gz,data:p.data,size:text.length,summary:`${s.tx} movimenti · ${s.lists} liste · ${s.items} da comprare/fare`};
+    const day="d:"+todayISO(), week="w:"+weekKey(now);
+    await tx("readwrite",st=>{ if(reason==="giornaliera"){ st.put(rec,day); st.put(rec,week); } else st.put(rec,"x:"+now.toISOString()); });
+
+    // pulizia: 7 giornaliere, 4 settimanali, 5 manuali (prima di azzera / ripristino)
+    const all=await list(), drop=[];
+    [["d:",7],["w:",4],["x:",5]].forEach(([p,n])=>all.filter(c=>c.key.startsWith(p)).sort((a,b)=>b.key.localeCompare(a.key)).slice(n).forEach(c=>drop.push(c.key)));
+    if(drop.length) await tx("readwrite",st=>{ drop.forEach(k=>st.delete(k)); });
+    return rec;
+  }
+  async function daily(){
+    if(!ok||loadFailed) return; // con i dati illeggibili non si sovrascrivono le copie buone
+    if(!(state.transactions.length||allListItems(state).length)) return;
+    const have=await tx("readonly",st=>st.get("d:"+todayISO())).catch(()=>null);
+    if(!have) await save("giornaliera");
+  }
+  async function read(key){ const v=await tx("readonly",st=>st.get(key)); if(!v) throw new Error("copia non trovata"); return JSON.parse(await unpack(v)); }
+  return {get available(){ return ok; }, save, daily, list, read};
+})();
+setTimeout(()=>{ AutoBackup.daily().catch(e=>console.warn("copia automatica",e)); },4000);
+function openAutoBackups(){
+  if(!AutoBackup.available){ showToast("Copie automatiche non disponibili su questo browser"); return; }
+  if(!window.SuiteSync) return;
+  SuiteSync.modal(`<h3>Copie automatiche</h3><p class="suite-modal-text">Una al giorno alla prima apertura (le ultime 7) e una a settimana (le ultime 4), solo su questo telefono. Le foto restano dove sono.</p><div class="autobk-list"><p class="suite-modal-text">Carico…</p></div><div class="app-update-actions"><button type="button" data-suite-close>Chiudi</button><button type="button" class="app-update-now" data-autobk-now>Fai una copia ora</button></div>`,async(wrap,close)=>{
+    const box=wrap.querySelector(".autobk-list");
+    const paint=async()=>{
+      let rows=[]; try{ rows=await AutoBackup.list(); }catch(e){}
+      const seen=new Set(); rows=rows.filter(r=>{ if(seen.has(r.at)) return false; seen.add(r.at); return true; });
+      if(!rows.length){ box.innerHTML=`<p class="suite-modal-text">Ancora nessuna copia: la prima si fa alla prossima apertura dell'app, oppure tocca “Fai una copia ora”.</p>`; return; }
+      box.innerHTML=rows.map(r=>`<div class="autobk-row"><span><b>${escapeHtml(fmtStamp(r.at))}</b><small>${escapeHtml(r.summary||"")}${r.reason&&r.reason!=="giornaliera"?` · ${escapeHtml(r.reason)}`:""}</small></span><button type="button" class="pill-btn" data-autobk="${escapeHtml(r.key)}">Ripristina</button></div>`).join("");
+      box.querySelectorAll("[data-autobk]").forEach(b=>b.addEventListener("click",async()=>{
+        const synced=!!(window.SuiteSync&&SuiteSync.signedIn);
+        if(!await askConfirm(`Tornare ai dati di questa copia?${synced?" Con la sincronizzazione attiva vale anche per l'altro telefono.":""} Prima salvo i dati di adesso (puoi annullare da “Annulla ultima importazione”).`,{ok:"Ripristina"})) return;
+        try{ const data=await AutoBackup.read(b.dataset.autobk); await AutoBackup.save("prima del ripristino").catch(()=>{}); close(); applyImported(data,"Copia automatica ripristinata"); }
+        catch(e){ showToast("Ripristino non riuscito: "+(e.message||e)); }
+      }));
+    };
+    wrap.querySelector("[data-autobk-now]").addEventListener("click",async()=>{ try{ await AutoBackup.save("a mano"); showToast("Copia salvata"); paint(); }catch(e){ showToast("Copia non riuscita"); } });
+    paint();
+  });
+}
+document.getElementById("autoBackupBtn")?.addEventListener("click",openAutoBackups);
+
+/* v1.50.0 — F3: chiede a iOS di non cancellare i dati dell'app quando manca spazio, e mostra lo spazio usato. */
+async function storageInfo(){
+  const line=document.getElementById("storageLine"); if(!line||!navigator.storage) return;
+  try{
+    let persisted=navigator.storage.persisted?await navigator.storage.persisted():false;
+    if(!persisted&&navigator.storage.persist&&state.couple.onboarded) persisted=await navigator.storage.persist();
+    let used="";
+    if(navigator.storage.estimate){ const e=await navigator.storage.estimate(); if(e&&e.usage!=null) used=`Spazio usato: ${(e.usage/1048576).toFixed(1).replace(".",",")} MB`; }
+    line.textContent=[used,persisted?"dati protetti dalla pulizia automatica":"il telefono può liberare questo spazio se ne manca"].filter(Boolean).join(" · ");
+    line.hidden=false;
+  }catch(e){}
+}
+setTimeout(storageInfo,2500);
+
+/* v1.50.0 — F4: diario delle modifiche arrivate dall'altro telefono (ultime 50, solo su questo telefono).
+   Prima l'avviso diceva solo cosa era stato aggiunto; ora si vedono anche modifiche, spunte ed eliminazioni. */
+const CHANGES_KEY="noidue_changes_log";
+function changesLog(){ try{ const v=JSON.parse(localStorage.getItem(CHANGES_KEY)||"[]"); return Array.isArray(v)?v:[]; }catch(e){ return []; } }
+function logPartnerChanges(before,after){
+  if(!before||!after) return;
+  const me=myPerson(), who=me?personName(me==="a"?"b":"a"):"L'altro telefono", at=new Date().toISOString(), out=[];
+  const txName=t=>`“${t.name||categoriesById()[t.categoryId]?.name||"movimento"}” (${fmt(t.amount)})`;
+  const bt=new Map((before.transactions||[]).map(t=>[t.id,t])), at2=new Map((after.transactions||[]).map(t=>[t.id,t]));
+  at2.forEach((t,id)=>{ const p=bt.get(id); if(!p) out.push(`ha aggiunto ${txName(t)}`); else if(stableStr(p)!==stableStr(t)) out.push(`ha modificato ${txName(t)}`); });
+  bt.forEach((t,id)=>{ if(!at2.has(id)) out.push(`ha eliminato ${txName(t)}`); });
+  const bl=new Map((before.lists||[]).map(l=>[l.id,l]));
+  (after.lists||[]).forEach(l=>{
+    const pl=bl.get(l.id); if(!pl){ out.push(`ha creato la lista “${l.name}”`); return; }
+    const bi=new Map((pl.items||[]).map(i=>[i.id,i])), ai=new Set((l.items||[]).map(i=>i.id));
+    (l.items||[]).forEach(i=>{ const p=bi.get(i.id);
+      if(!p) out.push(`ha aggiunto “${i.text}” a ${l.name}`);
+      else if(!p.done&&i.done) out.push(`ha spuntato “${i.text}” in ${l.name}`);
+      else if(p.done&&!i.done) out.push(`ha tolto la spunta a “${i.text}” in ${l.name}`);
+      else if(stableStr(p)!==stableStr(i)) out.push(`ha modificato “${i.text}” in ${l.name}`); });
+    (pl.items||[]).forEach(i=>{ if(!ai.has(i.id)) out.push(`ha tolto “${i.text}” da ${l.name}`); });
+  });
+  (before.lists||[]).forEach(l=>{ if(!(after.lists||[]).some(x=>x.id===l.id)) out.push(`ha eliminato la lista “${l.name}”`); });
+  if(!out.length) return;
+  const entries=out.length>30?[{at,who,text:`${out.length} modifiche ricevute insieme (es. ${out.slice(0,3).join("; ")}…)`}]:out.map(text=>({at,who,text}));
+  safeSetLocalStorage(CHANGES_KEY,JSON.stringify([...entries.reverse(),...changesLog()].slice(0,50)),{notify:false});
+}
+
+/* v1.50.0 — F1: pallino della sincronizzazione sempre visibile (accanto all'occhio). Verde: a posto. Ambra: modifiche in
+   attesa da più di 10 minuti (o offline). Rosso: ultima sincronizzazione non riuscita. Dopo 24 ore di errori, un avviso. */
+function syncLevel(){
+  const S=window.SuiteSync&&SuiteSync.state?SuiteSync.state("noidue"):null;
+  if(!S||!S.signedIn) return {level:"off",S};
+  const waitMin=S.dirty&&S.dirtySince?(Date.now()-Date.parse(S.dirtySince))/60000:0;
+  if(S.status==="error") return {level:"err",S};
+  if(S.status==="offline"&&S.dirty) return {level:"wait",S};
+  if(waitMin>10) return {level:"wait",S};
+  return {level:S.status==="syncing"?"busy":"ok",S};
+}
+function renderSyncDot(){
+  const b=document.getElementById("syncDot"); if(!b) return;
+  const {level,S}=syncLevel();
+  b.hidden=level==="off";
+  b.classList.toggle("err",level==="err"); b.classList.toggle("wait",level==="wait"); b.classList.toggle("busy",level==="busy");
+  b.setAttribute("aria-label",level==="err"?"Sincronizzazione non riuscita: tocca per i dettagli":level==="wait"?"Modifiche in attesa di essere inviate":"Sincronizzazione a posto");
+  // dopo 24 ore senza una sincronizzazione riuscita, un avviso (al massimo uno al giorno)
+  if(level==="err"&&S){ const last=Date.parse(S.lastOk||S.lastSync||""); const k="noidue_sync_warned";
+    if((!last||Date.now()-last>86400000)&&localStorage.getItem(k)!==todayISO()){ safeSetLocalStorage(k,todayISO(),{notify:false}); showToast("La sincronizzazione non riesce da più di un giorno: tocca il pallino rosso in alto",{error:true}); } }
+}
+function openSyncInfo(){
+  if(!window.SuiteSync) return;
+  const {level,S}=syncLevel(); const log=changesLog();
+  const when=iso=>iso?fmtStamp(iso):"mai";
+  const head=level==="err"?`<p class="sync-info-banner">Non riuscita: ${escapeHtml(S.error||"errore sconosciuto")}</p>`:"";
+  const status=level==="wait"?`Modifiche in attesa da ${S.dirtySince?when(S.dirtySince):"poco"}.`:level==="err"?`Ultima riuscita: ${when(S.lastOk||S.lastSync)}.`:`A posto. Ultima sincronizzazione: ${when(S&&S.lastSync)}.`;
+  SuiteSync.modal(`<h3>Sincronizzazione</h3>${head}<p class="suite-modal-text">${escapeHtml(status)}</p>
+    <p class="suite-modal-text"><b>Cosa è cambiato dall'altro telefono</b></p>
+    ${log.length?`<ul class="sync-info-list">${log.map(e=>`<li><span>${escapeHtml(e.who)} ${escapeHtml(e.text)}</span><small>${escapeHtml(fmtStamp(e.at))}</small></li>`).join("")}</ul>`:`<p class="suite-modal-text">Ancora niente da mostrare.</p>`}
+    <div class="app-update-actions"><button type="button" data-sync-more>Impostazioni</button><button type="button" class="app-update-now" data-sync-now>↻ Sincronizza ora</button></div>`,(wrap,close)=>{
+    wrap.querySelector("[data-sync-now]").addEventListener("click",()=>{ close(); if(syncNoiDue) syncNoiDue.sync("button"); });
+    wrap.querySelector("[data-sync-more]").addEventListener("click",()=>{ close(); switchView("more"); const f=document.getElementById("moreSyncFold"); if(f){ f.open=true; setTimeout(()=>f.scrollIntoView({block:"start",behavior:"smooth"}),120); } });
+  });
+}
+document.getElementById("syncDot")?.addEventListener("click",openSyncInfo);
+setInterval(renderSyncDot,60000);
+setTimeout(renderSyncDot,1500);
+
+/* ---------------- v1.13.0 — Notifiche push
+ "Il tuo partner ha aggiunto/rimosso qualcosa" ----------------
    Il telefono si iscrive (permesso + indirizzo push salvato in Supabase, tabella push_subscriptions,
    con couple_id e la persona "a"/"b" di questo telefono). Ogni volta che un telefono salva, la funzione
    notify-noidue su Supabase confronta i dati prima/dopo e avvisa SOLO i telefoni dell'altra persona.
@@ -5370,9 +5856,13 @@ function renderPushCard(){
     const hasMonthly="monthly_summary" in pushState.row;
     inner=`<div class="push-settings">${hasMonthly
         ? `<label class="toggle-line push-line"><input type="checkbox" id="pushMonthlyInput"${pushState.row.monthly_summary!==false?" checked":""}> Riepilogo mensile (il giorno 1 alle 9:00)</label>
-           <label class="toggle-line push-line"><input type="checkbox" id="pushAmountsInput"${pushState.row.show_amounts?" checked":""}> Mostra gli importi nel riepilogo</label>`
+           <label class="toggle-line push-line"><input type="checkbox" id="pushAmountsInput"${pushState.row.show_amounts?" checked":""}> Mostra gli importi nel riepilogo e negli avvisi</label>`
         +("last_todo_sent" in pushState.row?`<label class="toggle-line push-line"><input type="checkbox" id="pushTodoInput"${pushState.row.todo_remind!==false?" checked":""}> Promemoria delle cose da fare (dalle 9, quelle in scadenza)</label>`
           :`<p class="push-msg">Promemoria delle cose da fare: esegui su Supabase supabase/promemoria_todo.sql.</p>`)
+        /* v1.51.0 — F6 (budget superato) e F7 (spese fisse di domani): compaiono solo se su Supabase c'è notifiche_1.51.sql */
+        +("last_fixed_sent" in pushState.row?`<label class="toggle-line push-line"><input type="checkbox" id="pushFixedInput"${pushState.row.fixed_remind!==false?" checked":""}> Preavviso delle spese fisse (la sera prima, dalle 18)</label>`:"")
+        +("budget_alert" in pushState.row?`<label class="toggle-line push-line"><input type="checkbox" id="pushBudgetInput"${pushState.row.budget_alert!==false?" checked":""}> Avviso quando una categoria passa l'85% o il 100% del budget</label>`:"")
+        +(!("last_fixed_sent" in pushState.row)||!("budget_alert" in pushState.row)?`<p class="push-msg">Preavviso delle spese fisse e avviso del budget: esegui su Supabase supabase/notifiche_1.51.sql (vedi le note della 1.51.0).</p>`:"")
         : `<p class="push-msg">Riepilogo mensile: per attivarlo esegui su Supabase i file supabase/riepilogo_mensile.sql e cron_riepilogo.sql (vedi GUIDA_NOTIFICHE).</p>`}</div>
       <div class="suite-sync-actions"><button type="button" class="suite-sync-primary primary" id="pushTestBtn"${pushState.busy?" disabled":""}>Invia una prova</button>${hasMonthly?`<button type="button" id="pushTestMonthlyBtn"${pushState.busy?" disabled":""}>Prova riepilogo</button>`:""}<button type="button" id="pushOffBtn"${pushState.busy?" disabled":""}>Disattiva</button></div>`;
   } else {
@@ -5454,7 +5944,9 @@ document.getElementById("pushCard")?.addEventListener("click",e=>{
 });
 document.getElementById("pushCard")?.addEventListener("change",e=>{
   if(e.target.id==="pushMonthlyInput") pushUpdate({monthly_summary:e.target.checked});
-  if(e.target.id==="pushTodoInput") pushUpdate({todo_remind:e.target.checked});
+  else if(e.target.id==="pushTodoInput") pushUpdate({todo_remind:e.target.checked}); // v1.50.0 — mancava "else"
+  else if(e.target.id==="pushFixedInput") pushUpdate({fixed_remind:e.target.checked}); // v1.51.0 — F7
+  else if(e.target.id==="pushBudgetInput") pushUpdate({budget_alert:e.target.checked}); // v1.51.0 — F6
   else if(e.target.id==="pushAmountsInput") pushUpdate({show_amounts:e.target.checked});
 });
 setTimeout(refreshPushState,1500);
@@ -5580,7 +6072,9 @@ function renderCoupleBubbles(){
   items.forEach(i=>{ i.side=tot>0?Math.round(i.value/tot*100)+"%":""; });
   const esc=escapeHtml;
   box.innerHTML=`<div class="bub-head"><div><h2>Chi paga</h2><p>Spese di ${esc(mo.long)}${tot>0?` · ${maskAmt(fmt(tot))} in tutto`:""}</p></div></div>`+bubMonthsHtml(months,ndBubM,"data-ndbm")+
-    (tot>0?bubChartHtml(items,{esc,h:230,attr:it=>`data-ndbk="${it.key}"`})+bubLegendHtml(items,{esc,attr:it=>`data-ndbk="${it.key}"`}):`<p class="bub-empty">Nessuna spesa a ${esc(mo.long)}.</p>`);
+    // v1.50.0 — legenda nello stesso ordine delle bolle (dalla più grande), prima era per persona
+    (tot>0?bubChartHtml(items,{esc,h:230,attr:it=>`data-ndbk="${it.key}"`})+bubLegendHtml(items.slice().sort((x,y)=>y.value-x.value),{esc,attr:it=>`data-ndbk="${it.key}"`}):`<p class="bub-empty">Nessuna spesa a ${esc(mo.long)}.</p>`);
+
 }
 /* Statistiche › Dove vanno i soldi (categorie o gruppi) */
 function ndSpendData(ym,mode){
@@ -5592,20 +6086,66 @@ function ndSpendData(ym,mode){
     const x=by.get(k)||{key:k,label:lab,emoji:em,color:col,value:0,list:[]}; x.value+=t.amount; x.list.push(t); by.set(k,x);
   });
   let out=[...by.values()].sort((a,b)=>b.value-a.value);
-  if(out.length>6){ const rest=out.slice(5); out=out.slice(0,5).concat([{key:"rest",label:"Altro",emoji:"",color:"#8a9590",value:rest.reduce((s,g)=>s+g.value,0),list:[].concat(...rest.map(g=>g.list))}]); }
+  /* v1.50.0 — Prima le prime 5 e tutto il resto in "Altro", che spesso diventava la bolla più grande e non spiegava niente.
+     Ora almeno 7 voci; "Altro" raccoglie il resto solo se pesa meno del 15% (altrimenti si mostrano più voci, fino a 12). */
+  { const all=out.reduce((s,g)=>s+g.value,0); let n=Math.min(7,out.length);
+    const restOf=k=>out.slice(k).reduce((s,g)=>s+g.value,0);
+    while(n<out.length&&n<12&&all>0&&restOf(n)/all>=0.15) n++;
+    if(out.length>n+1){ const rest=out.slice(n); out=out.slice(0,n).concat([{key:"rest",label:"Altro",emoji:"",color:"#8a9590",value:rest.reduce((s,g)=>s+g.value,0),list:[].concat(...rest.map(g=>g.list))}]); } }
+
   const tot=out.reduce((s,g)=>s+g.value,0);
-  out.forEach(g=>{ g.text=ndMoney(g.value); g.sub=fmt(g.value)+` · ${g.list.length} moviment${g.list.length===1?"o":"i"}`; g.side=tot>0?Math.round(g.value/tot*100)+"%":""; g.ink="#fff"; });
+  const avg=ndSpendAverages(ym,mode); // v1.51.0 — F9: confronto con la media dei 3 mesi prima
+  out.forEach(g=>{ g.text=ndMoney(g.value); g.sub=fmt(g.value)+` · ${g.list.length} moviment${g.list.length===1?"o":"i"}`+ndAvgNote(g.value,avg.get(g.key),avg.partial); g.side=tot>0?Math.round(g.value/tot*100)+"%":""; g.ink="#fff"; });
   return out;
+}
+/* v1.51.0 — F9: media per categoria (o gruppo) dei 3 mesi prima di "ym", contando solo i mesi in cui avete speso qualcosa.
+   Per il mese in corso la media è riportata allo stesso giorno (es. il 10 si confronta con un terzo di mese), così
+   "+40%" non dipende dal fatto che il mese non è finito. */
+function ndSpendAverages(ym,mode){
+  const out=new Map(), cats=categoriesById(), grs=groupsById();
+  const [y,m]=ym.split("-").map(Number), now=new Date(), current=y===now.getFullYear()&&m===now.getMonth()+1;
+  const frac=current?Math.min(1,now.getDate()/new Date(y,m,0).getDate()):1;
+  let used=0;
+  for(let i=1;i<=3;i++){
+    const d=new Date(y,m-1-i,1), k=`${d.getFullYear()}-${pad2(d.getMonth()+1)}`, tx=ndExpensesOf(k); if(!tx.length) continue; used++;
+    tx.forEach(t=>{ let key; if(mode==="grp"){ const g=grs[groupOf(t)]; key=g?g.id:"none"; } else { const c=cats[t.categoryId]; key=c?c.id:"none"; } out.set(key,(out.get(key)||0)+t.amount); });
+  }
+  if(used) out.forEach((v,k)=>out.set(k,v/used*frac)); else out.clear();
+  out.partial=current; return out;
+}
+function ndAvgNote(value,avg,partial){
+  if(!(avg>=1)) return "";
+  const pct=Math.round((value-avg)/avg*100);
+  if(Math.abs(pct)<10) return " · come la media";
+  return ` · ${pct>0?"▲ +":"▼ −"}${Math.abs(pct)}% sulla media${partial?" (a oggi)":""}`;
+}
+/* v1.51.0 — F9: Statistiche › Persone. Chi ha pagato nel mese scelto e negli ultimi 3 mesi, e quanto toccava a ciascuno. */
+function ndPeopleHtml(months,esc){
+  const rows=months.map(mo=>{ const d=ndPayData(mo.key); return {mo,d,tot:d.reduce((s,i)=>s+i.value,0)}; });
+  const sum={a:0,b:0,joint:0}; rows.forEach(r=>r.d.forEach(i=>{ sum[i.key]+=i.value; }));
+  const all=sum.a+sum.b+sum.joint; if(!(all>0)) return "";
+  let qa=0,qb=0; months.forEach(mo=>{ const st=coupleMonthStats(Number(mo.key.slice(0,4)),Number(mo.key.slice(5,7))-1); qa+=st.quota.a; qb+=st.quota.b; });
+  const name=k=>k==="joint"?"Comune":personName(k), pct=v=>Math.round(v/all*100)+"%";
+  const max=Math.max(...rows.map(r=>r.tot),1);
+  const bar=r=>`<span class="per-bar" style="width:${Math.max(2,Math.round(r.tot/max*100))}%">${r.d.filter(i=>i.value>0).map(i=>`<i style="flex:${i.value.toFixed(2)};background:${safeColor(i.color,"#8a9590")}"></i>`).join("")}</span>`;
+  return `<div class="per-box"><p class="bub-leg-t">Ultimi 3 mesi</p>`
+    +`<p class="per-line">${["a","b","joint"].filter(k=>sum[k]>0).map(k=>`<span><i style="background:${safeColor(personColor(k),"#8a9590")}"></i>${esc(name(k))} <b>${pct(sum[k])}</b></span>`).join("")}</p>`
+    +`<div class="per-rows">${rows.map(r=>`<div class="per-row"><span class="per-m">${esc(r.mo.label)}</span>${r.tot>0?bar(r):`<span class="per-bar per-empty"></span>`}<b>${esc(ndMoney(r.tot))}</b></div>`).join("")}</div>`
+    +((qa+qb)>0.004?`<p class="per-quota">Quanto toccava a ciascuno (spese pagate da voi due): ${esc(personName("a"))} ${maskAmt(fmt(qa))} · ${esc(personName("b"))} ${maskAmt(fmt(qb))}</p>`:"")
+    +`</div>`;
 }
 function renderStatsBubblesNd(){
   const view=document.getElementById("view-stats"); if(!view) return;
   let box=document.getElementById("statsBubbles");
   if(!box){ box=document.createElement("div"); box.id="statsBubbles"; box.className="stat-card wide-stat bub-card"; view.insertBefore(box,view.firstElementChild); }
   const months=bubLastMonths(3); if(!ndStM||!months.some(m=>m.key===ndStM)) ndStM=months[2].key;
-  const items=ndSpendData(ndStM,ndStMode), mo=months.find(m=>m.key===ndStM), tot=items.reduce((s,i)=>s+i.value,0), esc=escapeHtml;
+  const per=ndStMode==="per"; // v1.51.0 — F9: terza scheda "Persone"
+  const items=per?ndPayData(ndStM).map(i=>({...i,side:""})):ndSpendData(ndStM,ndStMode), mo=months.find(m=>m.key===ndStM), tot=items.reduce((s,i)=>s+i.value,0), esc=escapeHtml;
+  if(per) items.forEach(i=>{ i.side=tot>0?Math.round(i.value/tot*100)+"%":""; });
   box.innerHTML=`<div class="bub-head"><div><h2>Analisi</h2><p>Dove vanno i soldi · ${esc(mo.long)}${tot>0?` · ${maskAmt(fmt(tot))}`:""}</p></div></div>`+
-    `<div class="bub-row">${bubMonthsHtml(months,ndStM,"data-ndsm")}<div class="bub-seg" role="tablist"><button type="button" class="${ndStMode==="cat"?"on":""}" data-ndsmode="cat">Categorie</button><button type="button" class="${ndStMode==="grp"?"on":""}" data-ndsmode="grp">Gruppi</button></div></div>`+
-    (tot>0?bubChartHtml(items,{esc,attr:it=>`data-ndsk="${esc(it.key)}"`})+bubLegendHtml(items,{esc,title:ndStMode==="grp"?"Gruppi":"Categorie",attr:it=>`data-ndsk="${esc(it.key)}"`}):`<p class="bub-empty">Nessuna spesa a ${esc(mo.long)}.</p>`);
+    `<div class="bub-row">${bubMonthsHtml(months,ndStM,"data-ndsm")}<div class="bub-seg" role="tablist"><button type="button" class="${ndStMode==="cat"?"on":""}" data-ndsmode="cat">Categorie</button><button type="button" class="${ndStMode==="grp"?"on":""}" data-ndsmode="grp">Gruppi</button><button type="button" class="${per?"on":""}" data-ndsmode="per">Persone</button></div></div>`+
+    (tot>0?bubChartHtml(items,{esc,attr:it=>per?`data-ndpk="${esc(it.key)}"`:`data-ndsk="${esc(it.key)}"`})+bubLegendHtml(per?items.slice().sort((x,y)=>y.value-x.value):items,{esc,title:per?"Chi ha pagato":ndStMode==="grp"?"Gruppi":"Categorie",attr:it=>per?`data-ndpk="${esc(it.key)}"`:`data-ndsk="${esc(it.key)}"`}):`<p class="bub-empty">Nessuna spesa a ${esc(mo.long)}.</p>`)
+    +(per?ndPeopleHtml(months,esc):"");
 }
 document.addEventListener("click",e=>{
   const t=e.target; if(!t.closest) return;
@@ -5614,5 +6154,6 @@ document.addEventListener("click",e=>{
   else if(bk){ const it=ndPayData(ndBubM).find(x=>x.key===bk.dataset.ndbk), mo=bubLastMonths(3).find(m=>m.key===ndBubM); if(it) ndMovementsSheet(`Pagate da ${it.label}`,mo?mo.long:"",it.list); }
   else if(sm){ ndStM=sm.dataset.ndsm; renderStats(); }
   else if(smo){ ndStMode=smo.dataset.ndsmode; renderStatsBubblesNd(); }
+  else if(t.closest("[data-ndpk]")){ const k=t.closest("[data-ndpk]").dataset.ndpk, it=ndPayData(ndStM).find(x=>x.key===k), mo=bubLastMonths(3).find(m=>m.key===ndStM); if(it) ndMovementsSheet(`Pagate da ${it.label}`,mo?mo.long:"",it.list); } // v1.51.0 — F9
   else if(sk){ const it=ndSpendData(ndStM,ndStMode).find(x=>x.key===sk.dataset.ndsk), mo=bubLastMonths(3).find(m=>m.key===ndStM); if(it) ndMovementsSheet(`${it.emoji?it.emoji+" ":""}${it.label}`,mo?mo.long:"",it.list); }
 });

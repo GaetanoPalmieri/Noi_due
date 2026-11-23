@@ -1,5 +1,5 @@
 /* =========================================================
-   Bilancio — design tokens
+   Noi Due (nato da Bilancio) — design tokens
    Ink:      #14181A  (testo primario, superfici scure)
    Paper:    #F1F2ED  (sfondo, tinta sage-neutra, non crema)
    Card:     #FFFFFF con bordo hairline
@@ -8,6 +8,12 @@
    Rust:     #A8322D (sopra budget, solo per allerta)
    ========================================================= */
 :root {
+  /* v1.51.0 — T3: colori fissi della suite (uguali nei due temi), prima scritti a mano in decine di punti */
+  --nd-amber: #e48d24;
+  --nd-amber-hi: #f7c463;
+  --nd-teal: #3fb38e;
+  --nd-teal-deep: #1f7a62;
+  --nd-green: #3aa684;
   --ink: #14181a;
   --ink-soft: #4b5450;
   --paper: #f1f2ed;
@@ -43,6 +49,25 @@
   --overlay-surface: #ffffff;
   --overlay-backdrop: rgba(20, 24, 26, 0.42);
   --shadow-soft: rgba(20, 24, 26, 0.1);
+  --radius-xl: 18px;
+  --radius-lg: 14px;
+  --hairline: color-mix(in srgb,var(--line) 70%,transparent);
+  --glass: color-mix(in srgb,var(--card) 78%,transparent);
+  --kind-past: #3AA684;
+  --kind-recurring: #8A6BD6;
+  --kind-planned: #D4A83A;
+  --glow-a: rgba(58,166,132,.16);
+  --glow-b: rgba(138,107,214,.13);
+  --glow-c: rgba(232,163,61,.13);
+  --glass-card: color-mix(in srgb,var(--card) 74%,transparent);
+  --glass-row: color-mix(in srgb,var(--card) 80%,transparent);
+  --glass-edge: rgba(255,255,255,.75);
+  --glass-shadow: 0 1px 2px rgba(20,24,26,.04),0 10px 28px -12px rgba(20,24,26,.16);
+  --evo-line: #1F8A6B;
+  --tab-coppia: #c25b9e;
+  --tab-liste: #d9902a;
+  --num-plain: color-mix(in srgb, var(--ink) 82%, transparent);
+  --num-zero: color-mix(in srgb, var(--ink) 62%, transparent); /* v1.50.0 — era 46%: contrasto 3:1, ora oltre 4,5:1 */ --sz-title: 13px; --sz-text: 12px; --sz-fig: 12px; --sz-hero: 22px; --tab-bottom: max(6px, calc(env(safe-area-inset-bottom) - 16px));--bub-zero:rgba(120,128,136,.16);--bub-zero-ink:#5c646b;--bub-in:#16c46a;--bub-out:#7c4dff;--bub-save:#f5b53d; --accent: var(--emerald); --accent-soft: color-mix(in srgb, var(--emerald) 16%, transparent); --surface-2: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 /* Tema scuro: unica sorgente dei token cromatici principali. */
 :root[data-theme="dark"] {
@@ -71,6 +96,16 @@
   --overlay-surface: #202a32;
   --overlay-backdrop: rgba(8, 11, 13, 0.82);
   --shadow-soft: rgba(0, 0, 0, 0.28);
+  --glow-a: rgba(58,166,132,.24);
+  --glow-b: rgba(138,107,214,.20);
+  --glow-c: rgba(232,163,61,.12);
+  --glass-card: color-mix(in srgb,var(--card) 62%,transparent);
+  --glass-row: color-mix(in srgb,var(--card) 70%,transparent);
+  --glass-edge: rgba(255,255,255,.07);
+  --glass-shadow: 0 12px 30px -14px rgba(0,0,0,.55);
+  --evo-line: #3BA888;
+  --tab-coppia: #e08cc3;
+  --tab-liste: #eaa94a; --bub-zero-ink: #a7afb6;
 }
 * {
   box-sizing: border-box;
@@ -188,10 +223,12 @@ button:active {
   padding: 20px 18px 22px;
   text-align: center;
   margin: 6px 0 22px;
+  --emerald: #63d4aa;
+  --rust: #ff8d85;
 }
 .hero-label {
   margin: 0 0 4px;
-  font-size: 11px;
+  font-size: 12px;
   color: rgba(255, 255, 255, 0.65);
 }
 .hero-amount {
@@ -203,31 +240,12 @@ button:active {
   font-variant-numeric: tabular-nums;
   color: var(--num-plain);
 }
-.hero-split {
-  display: flex;
-}
-.hero-split-item {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 13px;
-}
-.hero-split-item .dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-}
-.hero-split-item.income .dot {
-  background: var(--emerald-soft);
-}
-.hero-split-label {
-  color: rgba(255, 255, 255, 0.65);
-}
-.hero-split-value {
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-  color: var(--num-plain);
-}
+
+
+
+
+
+
 /* ---------- Section blocks ---------- */
 .section-block {
   margin-top: 26px;
@@ -265,7 +283,7 @@ button:active {
   font-weight: 600;
 }
 .pill-btn .chev {
-  font-size: 11px;
+  font-size: 12px;
 }
 .pill-btn:active {
   background: var(--paper);
@@ -290,7 +308,6 @@ button:active {
 .tx-list {
   display: flex;
   flex-direction: column;
-  gap: 2px;
 }
 .tx-row {
   align-items: center;
@@ -310,6 +327,7 @@ button:active {
 .chart-wrap {
   display: flex;
   justify-content: center;
+  cursor: zoom-in;
 }
 .pie-legend {
   display: flex;
@@ -321,7 +339,7 @@ button:active {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .pie-legend-item .sw {
   width: 10px;
@@ -406,7 +424,7 @@ button:active {
   display: flex;
   align-items: center;
   gap: 7px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
   padding: 5px 0;
 }
@@ -454,35 +472,10 @@ button:active {
   color: var(--ink);
 }
 .category-row .ic {
-  width: auto;
-  min-width: 30px;
-  min-height: 30px;
-  height: auto;
-  border-radius: 8px;
-  background: none!important;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  overflow: visible;
-  font-size: 15px;
   flex-shrink: 0;
 }
 .template-manage-row .ic {
-  border-radius: 8px;
-  background: none!important;
-  display: flex;
-  flex-direction: row;
-  align-items: center;
-  justify-content: center;
-  gap: 1px;
-  overflow: visible;
   flex-shrink: 0;
-}
-.mv-ic-item {
-  display: block;
-  line-height: 1;
 }
 .category-row .info, .template-manage-row .info {
   flex: 1;
@@ -497,7 +490,7 @@ button:active {
   margin: 0;
 }
 .category-row .sub {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
   margin: 1px 0 0;
 }
@@ -516,11 +509,7 @@ button:active {
   font-variant-numeric: tabular-nums;
 }
 /* ---------- Card statistiche in evidenza (evoluzione conto, andamento, ripartizione) ---------- */
-.stat-cards-row {
-  display: flex;
-  gap: 10px;
-  margin-top: 10px;
-}
+
 .stat-card {
   flex: 1;
   border: 1px solid var(--line);
@@ -529,7 +518,7 @@ button:active {
   text-align: center;
 }
 .stat-card-label {
-  font-size: 11px;
+  font-size: 12px;
   margin: 0 0 6px;
   display: flex;
   align-items: center;
@@ -600,7 +589,7 @@ button:active {
   display: grid;
   grid-template-columns: repeat(7, 1fr);
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
   margin-bottom: 6px;
   font-weight: 600;
@@ -622,7 +611,7 @@ button:active {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink);
   padding: 2px;
 }
@@ -669,7 +658,7 @@ button:active {
   gap: 16px;
   justify-content: center;
   margin-top: 16px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
   flex-wrap: wrap;
 }
@@ -724,7 +713,7 @@ button:active {
 }
 .app-version {
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
   margin-top: 22px;
 }
@@ -733,10 +722,7 @@ button:active {
   z-index: 30;
 }
 @media (max-width: 560px) {
-  .fab {
-    right: 20px;
   }
-}
 /* ---------- Tab bar ---------- */
 .tabbar {
   position: fixed;
@@ -758,7 +744,7 @@ button:active {
   margin: 0 2px;
 }
 .tab span {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
 }
 /* Ogni tab, quando selezionata/attiva, si riempie del proprio colore */
@@ -790,13 +776,13 @@ button:active {
   max-width: 520px;
   margin: 0 auto;
   padding: 10px 20px calc(24px + env(safe-area-inset-bottom));
-  max-height: 88vh;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
   transform: translateY(100%);
   transition: transform 0.28s cubic-bezier(0.32, 0.72, 0, 1);
   will-change: transform;
   pointer-events: auto;
+  touch-action: pan-y;
 }
 .sheet.show {
   transform: translateY(0);
@@ -1022,9 +1008,7 @@ button:focus-visible, input:focus-visible {
 [hidden] {
   display: none !important;
 }
-.hero-split-value {
-  font-size: 15px;
-}
+
 .pie-legend-item .val {
   font-size: 13px;
 }
@@ -1041,16 +1025,12 @@ strong, b {
   max-width: 100%;
   height: auto;
 }
-.stat-cards-row {
-  flex-wrap: wrap;
-}
+
 .stat-card {
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.stat-cards-row .stat-card {
-  flex: 1 1 90px;
-}
+
 .section-head {
   gap: 10px;
 }
@@ -1147,16 +1127,13 @@ input, select, textarea, .text-input {
 .section-head, .section-head-actions {
   flex-wrap: wrap;
 }
-.hero-split {
-  flex-wrap: wrap;
-  gap: 12px 20px;
-}
+
 .category-row .info, .template-manage-row .info {
   min-width: 0;
   overflow-wrap: anywhere;
 }
 .budget-period-hint {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
   margin: 0 0 12px;
 }
@@ -1166,15 +1143,9 @@ input, select, textarea, .text-input {
 .amt.income, #incomeAmount {
   color: var(--emerald);
 }
-.hero {
-  --emerald: #63d4aa;
-  --rust: #ff8d85;
-}
 .stat-card-value.zero {
   color: var(--num-zero);
-}
-/* Gli importi restano puliti: nessun riquadro nero per lo zero. */
-.stat-card-value.zero {
+  /* Gli importi restano puliti: nessun riquadro nero per lo zero. */
   background: transparent;
   border-radius: 0;
   padding: 0;
@@ -1185,12 +1156,7 @@ input, select, textarea, .text-input {
 .tx-detail-row .v.income {
   color: var(--emerald);
 }
-.tx-detail-row .v.expense {
-  color: var(--rust);
-}
-.hero-split-item.expense .dot {
-  background: var(--rust);
-}
+
 .balance-line {
   display: flex;
   align-items: center;
@@ -1225,8 +1191,6 @@ input[type="date"] {
   max-width: 520px;
   margin: 0 auto;
   padding: 4px 16px 0;
-}
-.period-return {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
@@ -1246,10 +1210,10 @@ input[type="date"] {
   width: 100%;
   max-width: none;
   margin-bottom: 12px;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
 }
 /* Pannelli aperti dal "+": controlli più compatti e fermi al dito. */
 .sheet {
-  touch-action: pan-y;
   overscroll-behavior: contain;
 }
 .sheet .type-toggle {
@@ -1266,7 +1230,7 @@ input[type="date"] {
   margin-bottom: 13px;
 }
 .sheet .field-row label {
-  font-size: 11px;
+  font-size: 12px;
   margin-bottom: 5px;
 }
 .sheet .text-input {
@@ -1316,18 +1280,9 @@ input[type="date"] {
   box-shadow: none;
   font-size: 36px;
 }
-.sheet .compact-amount {
-  margin: 0 0 4px;
-  padding: 0;
-  justify-content: flex-start;
-}
-.sheet .compact-amount .currency-sign {
-  font-size: 22px;
-}
-.sheet .compact-amount input {
-  font-size: 27px;
-  text-align: left;
-}
+
+
+
 /* Celle data/nota: larghezze rigide per evitare sovrapposizioni in Safari iPhone. */
 /* Salvataggio sempre raggiungibile, compatto e a destra. */
 .sheet .primary-btn {
@@ -1352,13 +1307,13 @@ input[type="date"] {
 .mini-btn {
   min-height: 30px !important;
   padding: 5px 8px !important;
-  font-size: 11px;
+  font-size: 12px;
 }
 .section-head-actions {
   margin-left: auto;
 }
 .chip-group-title {
-  font-size: 11px;
+  font-size: 12px;
 }
 .sheet .note-field {
   width: 100%;
@@ -1366,7 +1321,7 @@ input[type="date"] {
 .sheet .note-field .text-input {
   min-height: 36px;
   padding: 7px 9px;
-  font-size: 11px;
+  font-size: 12px;
 }
 #appToast {
   position: fixed;
@@ -1388,7 +1343,7 @@ input[type="date"] {
 .type-toggle .type-opt {
   min-height: 31px;
   padding: 5px 8px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .tx-type-toggle {
   margin: 7px 0 10px;
@@ -1398,7 +1353,7 @@ input[type="date"] {
   width: 126px;
   min-height: 31px;
   padding: 4px 6px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   border-color: var(--line);
 }
@@ -1408,7 +1363,7 @@ input[type="date"] {
 .trash-restore {
   min-height: 30px;
   padding: 5px 8px;
-  font-size: 11px;
+  font-size: 12px;
 }
 /* Tutti i controlli usano il neutro dei bordi saldo. */
 /* I colori dei tab restano distinti: non sovrascrivere i token per-tab. */
@@ -1451,7 +1406,7 @@ input[type="date"] {
   border-color: #b8c1bc !important;
 }
 .sheet .chip, .sheet .chip-group-title {
-  font-size: 11px;
+  font-size: 12px;
 }
 .sheet .chip {
   padding: 6px 8px;
@@ -1473,7 +1428,7 @@ input[type="date"] {
   margin-left: 5px;
   padding: 2px 7px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1.3;
   white-space: nowrap;
@@ -1497,22 +1452,16 @@ input[type="date"] {
   gap: 9px;
   min-height: 62px;
 }
-.template-manage-row .ic {
-  width: auto;
-  min-width: 32px;
-  height: 32px;
-  font-size: 15px;
-}
 .template-manage-row .nm {
   font-size: 13px;
   line-height: 1.25;
 }
 .template-manage-row .sub {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.3;
 }
 .template-manage-row .amt {
-  font-size: 11px;
+  font-size: 12px;
 }
 /* Budget Home: macro compatte, categorie chiuse finché non richieste. */
 /* Ultimi ritocchi iPhone: controlli compatti e palette verde bottiglia. */
@@ -1523,8 +1472,6 @@ input[type="date"] {
   background: #1f5d4c !important;
   border-color: #1f5d4c !important;
   color: #fff !important;
-}
-.primary-btn {
   box-shadow: 0 4px 12px rgba(31, 93, 76, 0.28);
 }
 /* Il filtro ricorrenza non deve occupare una riga enorme. */
@@ -1532,7 +1479,7 @@ input[type="date"] {
   min-height: 34px !important;
   height: 34px !important;
   padding: 4px 9px !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   line-height: 1.1;
 }
 #sheetRecurringForm #recurringFreqSelect {
@@ -1559,8 +1506,6 @@ input[type="date"] {
 /* Elenco conti più compatto. */
 /* I due filtri principali restano sempre della stessa misura. */
 #statsGroupToggle {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 5px;
   padding: 5px;
 }
@@ -1570,7 +1515,7 @@ input[type="date"] {
   height: 38px;
   min-height: 38px;
   padding: 5px 4px;
-  font-size: 11px !important;
+  font-size: 12px !important;
   white-space: nowrap;
 }
 /* Splash iniziale: icona denaro e caricamento leggero. */
@@ -1588,7 +1533,7 @@ input[type="date"] {
   display: grid;
   place-items: center;
   color: #fff;
-  background: linear-gradient(145deg, #3aa684, #1f5d4c);
+  background: linear-gradient(145deg, var(--nd-green), #1f5d4c);
   border: 4px solid color-mix(in srgb, var(--line) 70%, #fff);
   font-family: var(--font-display);
   font-size: 29px;
@@ -1660,7 +1605,7 @@ input[type="date"] {
   border-radius: 12px;
 }
 .stats-period-filter label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink-soft);
 }
@@ -1684,7 +1629,6 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
 .fab {
   aspect-ratio: 1;
   border: 0 !important;
-  font-size: 25px !important;
   font-weight: 700;
   line-height: 1 !important;
   display: flex !important;
@@ -1696,15 +1640,13 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
   border-radius: 50% !important;
   background: #e8a33d !important;
   border: 0 !important;
-  color: #241800 !important;
+  color: var(--suite-on-amber) !important;
   font-weight: 700;
   line-height: 1 !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   padding: 0 !important;
-}
-.add-btn {
   width: 32px !important;
   height: 32px !important;
   min-width: 32px !important;
@@ -1767,13 +1709,13 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
   border: 0 !important;
   border-radius: 50% !important;
   background: #e8a33d !important;
-  color: #241800 !important;
+  color: var(--suite-on-amber) !important;
   box-shadow: 0 5px 14px #0004 !important;
   z-index: 6;
 }
 #sheetAddTx .primary-btn::after, #sheetRecurringForm .primary-btn::after, #sheetCategoryForm .primary-btn::after {
   content: "✓";
-  color: #241800;
+  color: var(--suite-on-amber);
   font-size: 17px;
   font-weight: 900;
 }
@@ -1788,10 +1730,7 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
 /* Azione principale: pulsante geometrico, allineato alla tab bar su ogni schermo. */
 .fab {
   position: fixed !important;
-  right: max(18px, calc((100vw - 520px) / 2 + 18px)) !important;
-  width: 56px !important;
   min-width: 56px !important;
-  height: 56px !important;
   padding: 0 !important;
   transform: none !important;
 }
@@ -1820,7 +1759,7 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
 }
 .forecast-card span {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 .forecast-card strong {
@@ -1835,7 +1774,7 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
 .tx-search-filter .text-input {
   height: 38px;
   padding: 7px 10px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .tx-custom-range {
   display: grid;
@@ -1845,13 +1784,13 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
   margin: 0 0 12px;
 }
 .tx-custom-range label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 .tx-custom-range .text-input {
   height: 35px;
   padding: 5px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .recurring-options {
   display: grid;
@@ -1860,14 +1799,14 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
   margin: -2px 0 14px;
 }
 .recurring-options label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 .recurring-options input[type="date"] {
   margin-top: 5px;
   height: 35px;
   padding: 5px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .toggle-line {
   display: flex;
@@ -1879,7 +1818,7 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
 }
 .backup-status {
   margin: 0 0 9px;
-  font-size: 11px;
+  font-size: 12px;
 }
 #appToast {
   display: flex;
@@ -1899,7 +1838,7 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
   margin: 0 0 12px;
 }
 #trendModeToggle .type-opt {
-  font-size: 11px !important;
+  font-size: 12px !important;
   min-height: 34px !important;
   padding: 5px 4px !important;
 }
@@ -1909,11 +1848,11 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
 .stats-nature-toggle .type-opt {
   min-height: 32px !important;
   padding: 5px !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
 }
 #typeToggle .type-opt {
   min-width: 0;
-  font-size: 11px !important;
+  font-size: 12px !important;
   padding: 7px 3px !important;
   white-space: nowrap;
 }
@@ -1944,9 +1883,6 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
 .pie-legend-item .sw {
   border-radius: 4px;
 }
-.stat-card {
-  box-shadow: inset 0 1px 0 #ffffff08;
-}
 .stat-card-value.pos {
   color: #55c3a7 !important;
 }
@@ -1965,7 +1901,6 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
 }
 .chart-wrap {
   position: relative;
-  cursor: zoom-in;
   touch-action: pan-y;
 }
 .chart-wrap:focus-visible {
@@ -1990,7 +1925,7 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
   box-shadow: 0 8px 22px #0008;
   transition: 0.15s;
   z-index: 2;
-  font-size: 11px;
+  font-size: 12px;
 }
 .chart-tooltip.show {
   opacity: 1;
@@ -2005,7 +1940,7 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
 }
 .chart-sheet-help {
   margin: 0 0 12px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .chart-fullscreen-body {
   min-height: 260px;
@@ -2109,6 +2044,7 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
   font-weight: 800;
   letter-spacing: -0.3px;
   text-align: center;
+  visibility: visible !important;
 }
 #view-more .view-title {
   min-height: 34px;
@@ -2153,7 +2089,7 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
   box-shadow: inset 0 1px 0 #ffffff07;
 }
 #recentTx .status-badge {
-  font-size: 11px;
+  font-size: 12px;
   padding: 1px 5px;
   margin-left: 4px;
 }
@@ -2166,28 +2102,33 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
   display: flex;
   align-items: flex-end;
   justify-content: center;
+  padding: 18px 12px calc(18px + env(safe-area-inset-bottom));
+  background: #0000;
+  backdrop-filter: blur(0);
+  -webkit-backdrop-filter: blur(0);
 }
 .movement-action-handle {
   border-radius: 999px;
+  margin: 0 auto 8px;
 }
 .movement-action-title {
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  margin: 1px 12px 11px;
+  font-size: 12px;
+  font-weight: 750;
+  text-align: left;
 }
 .movement-action-btn {
   width: 100%;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font: 750 11px system-ui;
 }
 /* Stime R&P a colpo d'occhio e action sheet ridisegnato. */
 /* Action sheet più leggero e simile a un menu nativo mobile. */
-.movement-action-overlay {
-  padding: 18px 12px calc(18px + env(safe-area-inset-bottom));
-  background: #0000;
-  backdrop-filter: blur(0);
-  -webkit-backdrop-filter: blur(0);
-  transition: background 0.18s ease,
-    backdrop-filter 0.18s ease;
-}
 .movement-action-overlay.show {
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
@@ -2210,13 +2151,6 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
 .movement-action-handle {
   width: 34px;
   height: 4px;
-  margin: 0 auto 8px;
-}
-.movement-action-title {
-  margin: 1px 12px 11px;
-  font-size: 11px;
-  font-weight: 750;
-  text-align: left;
 }
 .movement-action-buttons {
   display: grid;
@@ -2232,11 +2166,7 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
   border: 1px solid #34414a;
   border-radius: 16px;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
   gap: 7px;
-  font: 750 11px system-ui;
   transition: transform 0.1s ease,
     background 0.1s ease;
 }
@@ -2308,7 +2238,7 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
   min-width: 0;
 }
 .recurring-installments-input span {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   color: var(--muted, #9fb0ab);
   white-space: nowrap;
@@ -2316,7 +2246,7 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
 .recurring-options small {
   display: block;
   margin-top: 5px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.35;
   font-weight: 600;
 }
@@ -2581,12 +2511,12 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
     min-width: 0;
     max-width: 100%;
     padding: 5px 4px;
-    font-size: 11px;
+    font-size: 12px;
   }
   #view-transactions #clearCustomRange {
     padding-left: 6px;
     padding-right: 6px;
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 /* v1.3.3 — R&P: elementi pagati nel mese + data di partenza esplicita */
@@ -2595,26 +2525,10 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
   background: var(--surface-strong);
   border: 1px solid var(--line);
 }
-.recurring-start-field .field-hint {
-  margin-top: 6px;
-}
-.recurring-start-controls {
-  display: flex;
-  align-items: stretch;
-  gap: 10px;
-  width: 100%;
-}
-.recurring-start-controls .text-input {
-  flex: 1 1 auto;
-  min-width: 0;
-  width: auto;
-}
-.recurring-start-controls .pill-btn {
-  flex: 0 0 92px;
-  min-height: 42px;
-  padding: 0 13px;
-  white-space: nowrap;
-}
+
+
+
+
 /* v1.3.4 — iPhone layout fixes + R&P add chooser */
 @media (max-width: 480px) {
   .recurring-start-controls {
@@ -2670,7 +2584,7 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
     overflow: hidden;
     padding-left: 4px;
     padding-right: 4px;
-    font-size: 11px;
+    font-size: 12px;
   }
   #view-transactions #clearCustomRange {
     grid-column: auto !important;
@@ -2683,7 +2597,6 @@ html, body, button, input, select, textarea, .sheet, .view, .tab, .chip, .pill-b
 /* v1.3.5 — riepilogo R&P, conto principale e titoli sezione */
 #view-stats .view-title {
   display: block !important;
-  visibility: visible !important;
   opacity: 1 !important;
   color: var(--ink) !important;
   margin: 16px 0 22px !important;
@@ -2717,7 +2630,7 @@ button.hero-liquidity-item {
   width: 100%;
 }
 .hero-liquidity-item span {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: rgba(255, 255, 255, 0.68);
   overflow: hidden;
@@ -2829,7 +2742,7 @@ button.hero-liquidity-item {
   justify-content: space-between;
   gap: 10px;
   min-width: 0;
-  font-size: 11px;
+  font-size: 12px;
 }
 .top-category-name {
   display: flex;
@@ -2844,12 +2757,11 @@ button.hero-liquidity-item {
 }
 .top-category-emoji {
   flex: 0 0 auto;
-  font-size: 11px;
 }
 .top-category-meta strong {
   flex: 0 0 auto;
   color: var(--ink);
-  font-size: 11px;
+  font-size: 12px;
 }
 .top-category-track {
   height: 9px;
@@ -2866,7 +2778,7 @@ button.hero-liquidity-item {
 .top-categories-empty {
   padding: 14px 0 2px;
   color: var(--ink-soft);
-  font-size: 11px;
+  font-size: 12px;
   text-align: center;
 }
 /* v1.3.15 — Dettagli più leggibili su movimenti correnti e futuri:
@@ -2890,10 +2802,7 @@ button.hero-liquidity-item {
   text-align: right;
 }
 /* v1.3.17 — Date iOS centrate e selezione diretta, senza pulsante Oggi. */
-#sheetRecurringForm .recurring-start-controls {
-  display: block !important;
-  width: 100% !important;
-}
+
 #sheetRecurringForm #recurringDateInput {
   display: block !important;
   width: 220px !important;
@@ -2940,6 +2849,13 @@ button.hero-liquidity-item {
 #view-home #toggleHomeBalance {
   line-height: 1 !important;
   font-weight: 700 !important;
+  top: 10px;
+  right: 10px;
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  display: flex;
+  padding: 0 !important;
 }
 #view-home .forecast-card:not(.wide) strong {
   font-size: 13px !important;
@@ -2948,7 +2864,7 @@ button.hero-liquidity-item {
    v1.3.21 — Fix review grafica
    ========================================================= */
 /* 1) Hero Home/Conti in tema chiaro: testi non più bianchi su bianco. */
-:root:not([data-theme="dark"]) .hero .hero-split-label, :root:not([data-theme="dark"]) .hero-liquidity-item span {
+ :root:not([data-theme="dark"]) .hero-liquidity-item span {
   color: var(--ink-soft) !important;
 }
 :root:not([data-theme="dark"]) .hero-liquidity-item strong {
@@ -2973,15 +2889,8 @@ button.hero-liquidity-item {
 }
 #view-home #toggleHomeBalance {
   position: absolute !important;
-  top: 10px;
-  right: 10px;
-  width: 44px !important;
-  height: 44px !important;
-  min-width: 44px !important;
-  display: flex;
   align-items: center;
   justify-content: center;
-  padding: 0 !important;
   border-radius: 12px;
   font-size: 0 !important;
   color: var(--ink-soft) !important;
@@ -2992,12 +2901,8 @@ button.hero-liquidity-item {
   height: 24px;
   display: block;
 }
-.hero-split {
-  justify-content: center !important;
-}
-#view-home .hero-split-item.expense .hero-split-value {
-  margin-left: 0 !important;
-}
+
+
 /* Mini-card dentro l'hero: etichette su due righe invece di troncarle. */
 .hero-liquidity-item span {
   white-space: normal !important;
@@ -3018,6 +2923,7 @@ button.hero-liquidity-item {
 }
 #view-home .forecast-card span {
   line-height: 1.2;
+  letter-spacing: -.1px;
 }
 #view-home .forecast-card strong, #view-home .forecast-card.wide strong {
   line-height: 1.1 !important;
@@ -3055,7 +2961,7 @@ button.hero-liquidity-item {
   margin: 0 0 14px;
 }
 #catHubToggle .type-opt {
-  font-size: 11px;
+  font-size: 12px;
   padding: 10px 6px;
 }
 #sheetCategoriesHub [hidden] {
@@ -3079,8 +2985,6 @@ button.hero-liquidity-item {
   border: 1px solid var(--glass-edge,var(--line));
   border-radius: 20px;
   background: var(--glass-card,var(--card));
-  -webkit-backdrop-filter: blur(20px) saturate(1.5);
-  backdrop-filter: blur(20px) saturate(1.5);
   color: var(--ink);
   padding: 22px 20px 16px;
   width: min(340px, calc(100vw - 40px));
@@ -3138,6 +3042,7 @@ button.hero-liquidity-item {
   max-width: none;
   z-index: 20;
   background: var(--paper);
+  top: env(safe-area-inset-top)!important;
 }
 .view > .period-return {
   padding: 0 0 4px !important;
@@ -3201,6 +3106,8 @@ button.hero-liquidity-item {
 }
 .topbar .month-label {
   width: auto!important;
+  flex-direction: column;
+  gap: 1px;
 }
 .period-x {
   width: 28px;
@@ -3233,10 +3140,8 @@ button.hero-liquidity-item {
 /* v1.5.3 — Etichetta del periodo su due righe e pannello "Cosa vuoi vedere?" */
 .topbar .month-label {
   display: flex!important;
-  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1px;
   line-height: 1.15;
   min-height: 48px;
   padding: 4px 10px!important;
@@ -3249,7 +3154,7 @@ button.hero-liquidity-item {
   white-space: nowrap;
 }
 .topbar .month-label .pl-sub {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink-soft);
 }
@@ -3285,9 +3190,6 @@ svg text {
 #view-home,#view-transactions {
   padding-top: calc(4px + env(safe-area-inset-top))!important;
 }
-.view > .topbar {
-  top: env(safe-area-inset-top)!important;
-}
 #view-transactions .sticky-head {
   top: env(safe-area-inset-top)!important;
 }
@@ -3299,6 +3201,8 @@ svg text {
   right: 0;
   z-index: 60;
   pointer-events: none;
+  -webkit-mask-image: linear-gradient(to bottom,#000 calc(100% - 14px),transparent);
+  mask-image: linear-gradient(to bottom,#000 calc(100% - 14px),transparent);
 }
 /* v1.6.0 — Mini popup "tieni premuto" */
 /* v1.6.1 — Niente titolo di sezione in alto: il contenuto parte subito sotto la barra di stato. */
@@ -3348,6 +3252,7 @@ svg text {
   min-width: 0;
   color: var(--ink);
   text-overflow: ellipsis;
+  gap: 8px;
 }
 .mv-row .mv-amt {
   grid-area: amt;
@@ -3371,6 +3276,7 @@ svg text {
   color: var(--ink-soft);
   white-space: nowrap;
   overflow: hidden;
+  gap: 10px;
 }
 .mv-row .mv-meta > span {
   flex: 0 1 auto;
@@ -3386,7 +3292,7 @@ svg text {
 .mv-row .mv-meta .status-badge {
   flex: 0 0 auto;
   margin: 0!important;
-  font-size: 11px!important;
+  font-size: 12px!important;
   padding: 2px 7px!important;
 }
 .mv-row .mv-meta .status-badge + span::before {
@@ -3396,6 +3302,7 @@ svg text {
   border-radius: 999px;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+  gap: 4px;
 }
 .mv-row .mv-date.is-today,.mv-row .mv-date.is-future {
   border-color: #C98A1E;
@@ -3413,7 +3320,6 @@ svg text {
 .mv-row .mv-title {
   display: flex;
   align-items: center;
-  gap: 8px;
   white-space: nowrap;
   overflow: hidden;
 }
@@ -3425,7 +3331,7 @@ svg text {
 .mv-row .mv-title .status-badge {
   flex: 0 0 auto;
   margin: 0!important;
-  font-size: 11px!important;
+  font-size: 12px!important;
   padding: 2px 7px!important;
   line-height: 1.3;
 }
@@ -3433,9 +3339,6 @@ svg text {
   content: none!important;
 }
 /* v1.6.3 — la data sta nella seconda riga a destra: la prima riga lascia tutto lo spazio a nome ed etichetta */
-.mv-row .mv-meta {
-  gap: 10px;
-}
 .mv-row .mv-meta-text {
   flex: 1 1 auto;
   min-width: 0;
@@ -3474,7 +3377,6 @@ svg text {
 .mv-row .mv-date {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
   font-weight: 700;
   color: var(--ink-soft)!important;
   background: var(--surface-strong)!important;
@@ -3482,6 +3384,8 @@ svg text {
 }
 .mv-row .mv-date svg {
   flex: 0 0 auto;
+  width: 10px;
+  height: 10px;
 }
 .mv-row .mv-date.is-future,.mv-row .mv-date.is-today {
   color: var(--ink)!important;
@@ -3530,19 +3434,17 @@ svg text {
   color: var(--ink)!important;
   font-weight: 700;
   line-height: 1.45;
+  padding: 0 6px!important;
 }
 .mv-row .mv-meta-text > .mv-acc::before {
   content: none!important;
 }
 /* Bordo colorato in base al tipo: verde = movimento registrato, viola = ricorrente, giallo = pianificato */
 .mv-row.mv-kind-past {
-  border: 1.5px solid color-mix(in srgb,#3AA684 60%,transparent)!important;
+  border: 1.5px solid color-mix(in srgb,var(--nd-green) 60%,transparent)!important;
 }
 
 /* Stessi colori nel popup "tieni premuto" */
-#views .mv-row.mv-kind-past,#overlayRoot .mv-row.mv-kind-past {
-  border: 1.5px solid color-mix(in srgb,#3AA684 60%,transparent)!important;
-}
 
 /* v1.6.7 — Bordo grigio con solo il lato sinistro colorato; testi più piccoli; card più basse */
 #views .mv-row.mv-kind-past,#overlayRoot .mv-row.mv-kind-past, #views .mv-row.mv-kind-recurring,#overlayRoot .mv-row.mv-kind-recurring, #views .mv-row.mv-kind-planned,#overlayRoot .mv-row.mv-kind-planned {
@@ -3550,7 +3452,7 @@ svg text {
   border-left-width: 4px!important;
 }
 #views .mv-row.mv-kind-past,#overlayRoot .mv-row.mv-kind-past {
-  border-left-color: #3AA684!important;
+  border-left-color: var(--nd-green)!important;
 }
 
 .mv-row .mv-ic {
@@ -3558,7 +3460,6 @@ svg text {
   background: none!important;
 }
 .mv-row .mv-acc {
-  padding: 0 6px!important;
   border-radius: 6px!important;
 }
 .mv-row .mv-meta-text {
@@ -3578,24 +3479,20 @@ svg text {
    ========================================================= */
 /* Card movimenti: testi ancora un'unità più piccoli */
 .mv-row .mv-title {
-  font-size: 11px!important;
+  font-size: 12px!important;
 }
 .mv-row .mv-amt {
-  font-size: 11px!important;
+  font-size: 12px!important;
 }
 .mv-row .mv-meta {
-  font-size: 11px!important;
+  font-size: 12px!important;
 }
 .mv-row .mv-acc {
-  font-size: 11px!important;
+  font-size: 12px!important;
 }
 .mv-row .mv-date {
-  font-size: 11px!important;
+  font-size: 12px!important;
   padding: 1px 6px!important;
-}
-.mv-row .mv-date svg {
-  width: 10px;
-  height: 10px;
 }
 .mv-row .mv-ic {
   width: auto!important;
@@ -3615,12 +3512,11 @@ svg text {
   justify-content: flex-start!important;
 }
 #view-home .forecast-card span {
-  font-size: 11px!important;
+  font-size: 12px!important;
   white-space: nowrap!important;
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 100%;
-  letter-spacing: -.1px;
 }
 #view-home .forecast-card strong,#view-home .forecast-card.wide strong {
   margin-top: 3px!important;
@@ -3632,7 +3528,7 @@ svg text {
 }
 /* R&P: titoli dei riquadri su una riga */
 #views #view-home .forecast-card span {
-  font-size: 11px!important;
+  font-size: 12px!important;
   letter-spacing: -.15px!important;
 }
 /* v1.6.9 — spazio di respiro tra testo e importo/data quando nome o categoria+banca sono lunghi */
@@ -3670,7 +3566,7 @@ svg text {
 #view-home .section-head .pill-btn {
   min-height: 30px!important;
   padding: 4px 10px!important;
-  font-size: 11px!important;
+  font-size: 12px!important;
 }
 /* Barra del periodo: niente frecce, si sceglie dal calendario; in Home c'è il pulsante calendario a destra */
 .topbar #prevMonth,.topbar #nextMonth {
@@ -3712,7 +3608,7 @@ svg text {
   background: var(--surface-strong);
 }
 .pp-caret {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
 }
 .pp-months {
@@ -3752,7 +3648,7 @@ svg text {
 }
 .pp-hint {
   margin: 0 0 10px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
   text-align: center;
   min-height: 18px;
@@ -3805,7 +3701,7 @@ svg text {
   padding: 0 12px;
   color: var(--ink);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
   overflow: hidden;
@@ -3847,12 +3743,6 @@ mark.hl {
    Superfici morbide e senza bordi pesanti, raggi più ampi, tipografia più leggera,
    barra di navigazione fluttuante "a vetro", badge numerici.
    ========================================================= */
-:root {
-  --radius-xl: 18px;
-  --radius-lg: 14px;
-  --hairline: color-mix(in srgb,var(--line) 70%,transparent);
-  --glass: color-mix(in srgb,var(--card) 78%,transparent);
-}
 /* Tipografia */
 #views .section-head h2 {
   font-size: 15px!important;
@@ -3883,10 +3773,10 @@ mark.hl {
   border: 0!important;
   background: color-mix(in srgb,var(--ink) 7%,transparent)!important;
   color: var(--ink)!important;
-  border-radius: 999px!important;
   font-weight: 700!important;
   display: inline-flex!important;
   align-items: center;
+  white-space: nowrap;
 }
 .count-badge {
   display: inline-flex;
@@ -3896,7 +3786,7 @@ mark.hl {
   height: 18px;
   padding: 0 6px;
   border-radius: 999px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 1;
   font-variant-numeric: tabular-nums;
@@ -3933,7 +3823,6 @@ mark.hl {
 .tabbar {
   left: 12px!important;
   right: 12px!important;
-  bottom: calc(8px + env(safe-area-inset-bottom))!important;
   max-width: 496px!important;
   border-radius: 24px!important;
   padding: 6px!important;
@@ -3946,10 +3835,6 @@ mark.hl {
 }
 #app {
   padding-bottom: calc(150px + env(safe-area-inset-bottom))!important;
-}
-.fab {
-  bottom: calc(96px + env(safe-area-inset-bottom))!important;
-  border-radius: 20px!important;
 }
 /* Pannelli (sheet) più morbidi */
 .sheet {
@@ -3969,11 +3854,6 @@ mark.hl {
    v1.9.0 — Navigazione indietro, badge compatti, colori e trasparenze
    ========================================================= */
 /* "Vedi tutti" + badge: spaziatura fissa e indipendente dalle cifre */
-#views .section-head .pill-btn {
-  gap: 6px!important;
-  padding: 4px 9px 4px 12px!important;
-  white-space: nowrap;
-}
 .pill-btn .sa-label {
   line-height: 1;
 }
@@ -4060,27 +3940,6 @@ html.back-swiping,html.back-swiping body {
   }
 }
 /* ---------- Sfondo ambientale con bagliori colorati ---------- */
-:root {
-  --kind-past: #3AA684;
-  --kind-recurring: #8A6BD6;
-  --kind-planned: #D4A83A;
-  --glow-a: rgba(58,166,132,.16);
-  --glow-b: rgba(138,107,214,.13);
-  --glow-c: rgba(232,163,61,.13);
-  --glass-card: color-mix(in srgb,var(--card) 74%,transparent);
-  --glass-row: color-mix(in srgb,var(--card) 80%,transparent);
-  --glass-edge: rgba(255,255,255,.75);
-  --glass-shadow: 0 1px 2px rgba(20,24,26,.04),0 10px 28px -12px rgba(20,24,26,.16);
-}
-:root[data-theme="dark"] {
-  --glow-a: rgba(58,166,132,.24);
-  --glow-b: rgba(138,107,214,.20);
-  --glow-c: rgba(232,163,61,.12);
-  --glass-card: color-mix(in srgb,var(--card) 62%,transparent);
-  --glass-row: color-mix(in srgb,var(--card) 70%,transparent);
-  --glass-edge: rgba(255,255,255,.07);
-  --glass-shadow: 0 12px 30px -14px rgba(0,0,0,.55);
-}
 html {
   background: var(--paper)!important;
 }
@@ -4166,13 +4025,13 @@ body::before {
   backdrop-filter: blur(12px);
 }
 #views#views .type-toggle .type-opt.active {
-  background: linear-gradient(135deg,#3fb38e,#1f7a62)!important;
+  background: var(--suite-teal-grad)!important;
   color: #fff!important;
   box-shadow: 0 6px 16px -6px rgba(58,166,132,.75),inset 0 1px 0 rgba(255,255,255,.22)!important;
 }
 .fab {
-  background: linear-gradient(145deg,#f7c463,#e48d24)!important;
-  color: #241800!important;
+  background: var(--suite-amber-grad)!important;
+  color: var(--suite-on-amber)!important;
   box-shadow: 0 14px 30px -8px rgba(232,147,44,.65),inset 0 1px 0 rgba(255,255,255,.35)!important;
 }
 #views .section-head .pill-btn,.period-chip,#views input[type="search"].text-input {
@@ -4276,8 +4135,6 @@ body::before {
 #app::before {
   height: calc(env(safe-area-inset-top) + 14px)!important;
   background: color-mix(in srgb,var(--paper) 88%,transparent)!important;
-  -webkit-mask-image: linear-gradient(to bottom,#000 calc(100% - 14px),transparent);
-  mask-image: linear-gradient(to bottom,#000 calc(100% - 14px),transparent);
 }
 #views .view > .topbar .topbar-cal-btn {
   top: calc(50% + (env(safe-area-inset-top) - 2px) / 2)!important;
@@ -4293,12 +4150,6 @@ html:not(.is-scrolled) #app::before {
    v1.10.0 — Pannelli con lo stesso stile moderno delle pagine,
    grafico dell'evoluzione del conto rifatto, niente etichetta colore sui conti.
    ========================================================= */
-:root {
-  --evo-line: #1F8A6B;
-}
-:root[data-theme="dark"] {
-  --evo-line: #3BA888;
-}
 /* Conti: rimossa la barra colorata, nome e saldo allineati */
 /* Controlli nei pannelli: come nelle pagine */
 #overlayRoot .sheet .text-input,#overlayRoot .sheet input[type="text"],#overlayRoot .sheet input[type="number"],#overlayRoot .sheet input[type="date"],#overlayRoot .sheet input[type="search"],#overlayRoot .sheet select,#overlayRoot .sheet textarea {
@@ -4320,7 +4171,7 @@ html:not(.is-scrolled) #app::before {
   border: 0!important;
 }
 #overlayRoot .sheet .field-row > label,#overlayRoot .sheet .chip-group-title,#overlayRoot .sheet .chip-groups > p {
-  font-size: 11px!important;
+  font-size: 12px!important;
   font-weight: 600!important;
   letter-spacing: .02em;
   color: var(--ink-soft)!important;
@@ -4338,7 +4189,7 @@ html:not(.is-scrolled) #app::before {
   transform: scale(.95);
 }
 #overlayRoot .sheet .chip.active {
-  background: linear-gradient(135deg,#3fb38e,#1f7a62)!important;
+  background: var(--suite-teal-grad)!important;
   border-color: transparent!important;
   color: #fff!important;
   box-shadow: 0 6px 16px -6px rgba(58,166,132,.7),inset 0 1px 0 rgba(255,255,255,.22)!important;
@@ -4356,7 +4207,7 @@ html:not(.is-scrolled) #app::before {
   color: var(--ink-soft)!important;
 }
 #overlayRoot .sheet .type-toggle .type-opt.active {
-  background: linear-gradient(135deg,#3fb38e,#1f7a62)!important;
+  background: var(--suite-teal-grad)!important;
   color: #fff!important;
   box-shadow: 0 6px 16px -6px rgba(58,166,132,.75),inset 0 1px 0 rgba(255,255,255,.22)!important;
 }
@@ -4373,8 +4224,8 @@ html:not(.is-scrolled) #app::before {
   box-shadow: 0 6px 16px -6px rgba(80,120,230,.75),inset 0 1px 0 rgba(255,255,255,.22)!important;
 }
 #overlayRoot .sheet .primary-btn,#overlayRoot .sheet .add-btn {
-  background: linear-gradient(145deg,#f7c463,#e48d24)!important;
-  color: #241800!important;
+  background: var(--suite-amber-grad)!important;
+  color: var(--suite-on-amber)!important;
   border: 0!important;
   border-radius: 14px!important;
   box-shadow: 0 8px 20px -8px rgba(232,147,44,.75),inset 0 1px 0 rgba(255,255,255,.3)!important;
@@ -4400,7 +4251,7 @@ html:not(.is-scrolled) #app::before {
 /* v1.10.4 — Saldo nascosto = tutti gli importi nascosti (Home, R&P, Movimenti, Statistiche) */
 html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category-meta strong,.pie-legend-item .val)::after {
   content: "••••";
-  font-size: 11px;
+  font-size: 12px;
   letter-spacing: 1px;
   color: var(--ink);
 }
@@ -4435,17 +4286,17 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   border: 0;
   background: color-mix(in srgb,var(--ink) 10%,transparent);
   color: var(--ink-soft);
-  font-size: 11px;
+  font-size: 12px;
 }
 .emoji-hint {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
 }
 /* v1.10.7 — scelta del "+" (movimento, ricorrente, pianificato, prelievo ATM) e azioni "rendi ricorrente/pianifica" */
 .add-choice-grid .movement-action-btn {
   min-height: 84px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .movement-action-btn.recurring .movement-action-icon,.movement-action-btn.edit[data-add-kind="recurring"] .movement-action-icon {
   background: #cbbcf0!important;
@@ -4456,8 +4307,8 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   color: #5c4510!important;
 }
 .movement-action-btn.add-recent .movement-action-icon {
-  background: linear-gradient(145deg,#f7c463,#e48d24)!important;
-  color: #241800!important;
+  background: var(--suite-amber-grad)!important;
+  color: var(--suite-on-amber)!important;
   font-size: 17px;
   font-weight: 800;
 }
@@ -4468,12 +4319,6 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
    Noi Due 1.0.0 — aggiunte per le spese di coppia
    (stessi token e stesso vetro di Bilancio 1.10.7)
    ========================================================= */
-:root {
-  --tab-coppia: #c25b9e;
-}
-:root[data-theme="dark"] {
-  --tab-coppia: #e08cc3;
-}
 .tab[data-view="coppia"].active {
   background: var(--tab-coppia)!important;
   color: #fff!important;
@@ -4503,7 +4348,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   text-align: center;
 }
 #views #view-coppia .hero {
-  background: radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--ca,#3AA684) 26%,transparent),transparent 60%),
+  background: radial-gradient(120% 90% at 0% 0%,color-mix(in srgb,var(--ca,var(--nd-green)) 26%,transparent),transparent 60%),
     radial-gradient(100% 90% at 100% 100%,color-mix(in srgb,var(--cb,#C25B9E) 24%,transparent),transparent 62%),
     var(--glass-card)!important;
 }
@@ -4556,7 +4401,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 .couple-av.sm {
   width: 30px;
   height: 30px;
-  font-size: 11px;
+  font-size: 12px;
   border-width: 2px;
 }
 .couple-av.sm.b {
@@ -4567,7 +4412,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   height: 10px;
   border-radius: 999px;
   margin: 16px 8px 8px;
-  background: linear-gradient(90deg,var(--ca,#3AA684) 0 50%,var(--cb,#C25B9E) 50% 100%);
+  background: linear-gradient(90deg,var(--ca,var(--nd-green)) 0 50%,var(--cb,#C25B9E) 50% 100%);
 }
 .couple-knot {
   position: absolute;
@@ -4586,7 +4431,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   display: flex;
   justify-content: space-between;
   margin: 0 2px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ink-soft);
 }
@@ -4615,7 +4460,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   padding: 7px 9px!important;
 }
 #view-coppia .forecast-card span {
-  font-size: 11px!important;
+  font-size: 12px!important;
   white-space: nowrap!important;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4639,7 +4484,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  font-size: 11px;
+  font-size: 12px;
   margin-bottom: 5px;
 }
 .cs-lbl strong {
@@ -4689,7 +4534,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   gap: 1px;
 }
 .couple-strip-text span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
   white-space: nowrap;
   overflow: hidden;
@@ -4711,7 +4556,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   align-items: center;
   gap: 10px;
   margin-top: 10px;
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
 }
 .split-custom span {
@@ -4763,7 +4608,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 /* Noi Due 1.1.0 — Gruppi con saldo proprio */
 .couple-total-note {
   margin: 6px 0 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
 }
 .couple-groups-block {
@@ -4816,7 +4661,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   font-size: 13px;
 }
 .group-card-text span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
   white-space: nowrap;
   overflow: hidden;
@@ -4841,7 +4686,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 }
 .group-detail-hero .hero-label {
   margin: 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
 }
 .group-detail-hero .hero-amount {
@@ -4861,7 +4706,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   padding: 7px 9px!important;
 }
 .group-detail-grid .forecast-card span {
-  font-size: 11px!important;
+  font-size: 12px!important;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -4903,19 +4748,16 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   border: 0;
   border-radius: 14px;
   background: linear-gradient(180deg,color-mix(in srgb,var(--navy) 88%,#fff),var(--navy));
-  color: #fff;
   font: inherit;
-  font-weight: 700;
   font-size: 13px;
-  box-shadow: 0 10px 22px -12px var(--navy);
 }
 /* Noi Due 1.2.0 — Liste della spesa */
 
 .list-add-btn {
   border: 0;
   border-radius: 14px;
-  background: linear-gradient(145deg,#f7c463,#e48d24);
-  color: #241800;
+  background: var(--suite-amber-grad);
+  color: var(--suite-on-amber);
   font-size: 17px;
   font-weight: 800;
   line-height: 1;
@@ -4938,6 +4780,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   -webkit-tap-highlight-color: transparent;
   user-select: none;
   -webkit-user-select: none;
+  grid-template-columns: auto auto 1fr auto auto;
 }
 .list-check {
   width: 24px;
@@ -4965,7 +4808,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   color: var(--ink-soft);
 }
 .list-price {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ink-soft);
   font-variant-numeric: tabular-nums;
@@ -4977,6 +4820,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   width: 32px;
   height: 32px;
   border-radius: 10px;
+  font-size: 17px;
 }
 .list-done-head {
   display: flex;
@@ -5017,9 +4861,6 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 
 /* Noi Due 1.3.0 — Prodotti con foto e codice a barre; importazione con scelta */
 
-.list-item {
-  grid-template-columns: auto auto 1fr auto auto;
-}
 .list-thumb {
   display: block;
 }
@@ -5035,9 +4876,6 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   border-radius: 10px;
   object-fit: cover;
   background: #fff;
-}
-.list-del {
-  font-size: 17px;
 }
 .scan-video-wrap {
   position: relative;
@@ -5110,7 +4948,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 .item-link {
   text-decoration: none;
   color: var(--ink);
-  font-size: 11px;
+  font-size: 12px;
   min-height: 34px;
   padding: 6px 12px;
   display: inline-flex;
@@ -5144,7 +4982,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   border-radius: var(--radius-card);
   border: 1px solid var(--glass-edge,var(--line));
   background: var(--glass-card,var(--card));
-  font-size: 11px;
+  font-size: 12px;
   min-width: 0;
 }
 .ic-card strong {
@@ -5183,7 +5021,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   font-size: 13px;
 }
 .import-opt span {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
 }
 .import-opt.recommended {
@@ -5192,7 +5030,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 }
 .import-opt.recommended strong::after {
   content: "  consigliato";
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: #c47f14;
 }
@@ -5200,21 +5038,12 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   margin: -2px 0 14px;
 }
 /* Noi Due 1.4.0 — Solo le sezioni della coppia: Home, Saldi, Liste, Grafici, Altro */
-:root {
-  --tab-liste: #d9902a;
-}
-:root[data-theme="dark"] {
-  --tab-liste: #eaa94a;
-}
 .tab[data-view="liste"].active {
   background: var(--tab-liste)!important;
   color: #fff!important;
 }
 .tabbar .tab[data-view="liste"].active {
   box-shadow: 0 8px 20px -8px var(--tab-liste)!important;
-}
-.tabbar .tab span {
-  font-size: 11px;
 }
 .nd-legacy,.nd-legacy[hidden] {
   display: none!important;
@@ -5228,11 +5057,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 #typeToggle[hidden] {
   display: none!important;
 }
-.nd-paid-split .hero-split-item {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-}
+
 .nd-dot {
   width: 10px;
   height: 10px;
@@ -5245,16 +5070,13 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 #view-liste {
   padding-top: calc(10px + env(safe-area-inset-top))!important;
 }
-.add-choice-grid .movement-action-btn.add-recent,.add-choice-grid .movement-action-btn.add-settle-small,.add-choice-grid .movement-action-btn.add-list {
-  grid-column: span 2;
-}
 .movement-action-btn.add-settle-small .movement-action-icon {
   background: linear-gradient(145deg,#e7a3cf,#c25b9e)!important;
   color: #fff!important;
   font-size: 15px;
 }
 .movement-action-btn.add-list .movement-action-icon {
-  background: linear-gradient(145deg,#9fd8c2,#3aa684)!important;
+  background: linear-gradient(145deg,#9fd8c2,var(--nd-green))!important;
   color: #fff!important;
   font-size: 15px;
 }
@@ -5287,7 +5109,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   background: transparent;
   color: var(--ink-soft);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   font-style: italic;
   line-height: 1;
@@ -5297,7 +5119,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 .section-head h2 .nd-info {
   width: 22px;
   height: 22px;
-  font-size: 11px;
+  font-size: 12px;
 }
 .chip-group-title .nd-info {
   text-transform: none;
@@ -5411,8 +5233,6 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   background: color-mix(in srgb,var(--card) 82%,transparent);
   border: 1px solid var(--glass-edge,var(--line));
   box-shadow: 0 24px 60px rgba(0,0,0,.35);
-  -webkit-backdrop-filter: blur(20px) saturate(1.5);
-  backdrop-filter: blur(20px) saturate(1.5);
   transform: scale(.96);
   transition: transform .2s ease;
 }
@@ -5459,8 +5279,8 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 }
 .app-update-card .app-update-now {
   border: 0;
-  background: linear-gradient(145deg,#f7c463,#e48d24);
-  color: #241800;
+  background: var(--suite-amber-grad);
+  color: var(--suite-on-amber);
 }
 .app-update-card .app-update-now:disabled {
   opacity: .7;
@@ -5480,7 +5300,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   padding-top: 4px;
 }
 .nd-cal .cal-amt {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink-soft);
   line-height: 1;
@@ -5503,7 +5323,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   width: auto;
   height: auto;
   background: none;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1;
 }
 #calLegend {
@@ -5539,11 +5359,8 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 .nd-fixed-total[hidden] {
   display: none;
 }
-.fixed-card.paused {
-  opacity: .55;
-}
 .fixed-card .group-card-text span:last-child {
-  font-size: 11px;
+  font-size: 12px;
 }
 #recurringTypeToggle[hidden] {
   display: none!important;
@@ -5559,7 +5376,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 
 .list-aisle {
   margin: 12px 2px 6px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   color: var(--ink-soft);
 }
@@ -5568,11 +5385,11 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 }
 .list-qty {
   font-weight: 800;
-  color: #e48d24;
+  color: var(--nd-amber);
 }
 .list-for {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   margin-top: 1px;
 }
@@ -5595,7 +5412,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   align-items: center;
   justify-content: space-between;
   padding: 0 16px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   pointer-events: none;
 }
@@ -5651,10 +5468,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   font-weight: 800;
   font-variant-numeric: tabular-nums;
 }
-#itemAisleChips {
-  max-height: 120px;
-  overflow-y: auto;
-}
+
 .nd-welcome {
   margin: -4px 0 12px;
 }
@@ -5683,17 +5497,15 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   display: block;
   margin: 2px 0 0;
 }
-#listRestockRow {
-  margin-bottom: 14px;
-}
+
 #listRestockSwitch.on .shared-knob,.item-fav-switch.on .shared-knob {
-  background: #e48d24;
+  background: var(--nd-amber);
 }
 .item-fav-switch {
   margin: 0 0 14px;
 }
 .list-fav {
-  color: #e48d24;
+  color: var(--nd-amber);
   font-size: .85em;
 }
 .fav-add-row {
@@ -5715,7 +5527,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   background: var(--glass-row,var(--card));
 }
 .fav-row.picked {
-  border-color: #e48d24;
+  border-color: var(--nd-amber);
 }
 .fav-row.in-list {
   opacity: .55;
@@ -5733,8 +5545,8 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   min-width: 0;
 }
 .fav-row.picked .list-check {
-  background: #e48d24;
-  border-color: #e48d24;
+  background: var(--nd-amber);
+  border-color: var(--nd-amber);
 }
 .fav-text {
   min-width: 0;
@@ -5742,7 +5554,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 }
 .fav-text small {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
 }
 .fav-remove {
@@ -5805,7 +5617,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   font-size: 13px;
 }
 .shared-switch-text small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
 }
 #listRestockSwitch .shared-switch-text small {
@@ -5837,13 +5649,13 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 }
 .list-swipe-wrap.swipe-right .list-swipe-bg {
   display: flex!important;
+  color: var(--ink);
 }
 .list-swipe-wrap.swipe-left > .list-item,.list-swipe-wrap.open > .list-item {
   background: var(--card);
 }
 .list-swipe-wrap.swipe-right .list-swipe-bg {
   background: color-mix(in srgb,var(--emerald) 30%,transparent);
-  color: var(--ink);
 }
 .list-swipe-wrap .list-swipe-bg span:last-child {
   display: none;
@@ -5882,11 +5694,11 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   font-weight: 700;
 }
 .list-act-fav {
-  background: linear-gradient(145deg,#f7c463,#e48d24);
-  color: #241800!important;
+  background: var(--suite-amber-grad);
+  color: var(--suite-on-amber)!important;
 }
 .list-act-fav.on {
-  background: color-mix(in srgb,#e48d24 35%,var(--card));
+  background: color-mix(in srgb,var(--nd-amber) 35%,var(--card));
   color: var(--ink)!important;
 }
 .list-act-del {
@@ -5900,7 +5712,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 .list-gesture-hint {
   margin: 8px 2px 0;
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
   opacity: .8;
 }
 .list-gesture-hint[hidden] {
@@ -5909,8 +5721,8 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 /* Stile comune alle 4 app (Bilancio, Noi Due, RecompApp, Style):
    la scheda attiva della barra in basso è sempre verde, come nelle altre app. */
 .tabbar .tab.active[data-view],.tabbar .tab.active[data-view]:active {
-  background: linear-gradient(135deg,#3fb38e,#1f7a62)!important;
-  background-image: linear-gradient(135deg,#3fb38e,#1f7a62)!important;
+  background: var(--suite-teal-grad)!important;
+  background-image: var(--suite-teal-grad)!important;
   color: #fff!important;
   border-color: transparent!important;
   box-shadow: 0 8px 20px -8px rgba(58,166,132,.8),inset 0 1px 0 rgba(255,255,255,.22)!important;
@@ -5923,7 +5735,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   gap: 8px;
   align-items: flex-start;
   margin: 6px 0 10px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
   opacity: .85;
 }
@@ -5936,7 +5748,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   background: #9fb0ab;
 }
 .suite-sync-dot.on {
-  background: #3fb38e;
+  background: var(--nd-teal);
   box-shadow: 0 0 0 3px rgba(63,179,142,.2);
 }
 .suite-sync-dot.err {
@@ -5978,8 +5790,8 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 }
 .suite-sync-card .suite-sync-primary {
   border: 0;
-  background: linear-gradient(145deg,#f7c463,#e48d24);
-  color: #241800;
+  background: var(--suite-amber-grad);
+  color: var(--suite-on-amber);
   box-shadow: 0 8px 20px -8px rgba(232,147,44,.6);
 }
 .suite-sync-card button:disabled {
@@ -5987,13 +5799,13 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 }
 /* Allineamento stile pulsanti notifiche/sync a RecompApp (gym_tracker) */
 .suite-sync-card p.suite-sync-status {
-  font-size: 11px!important;
+  font-size: 12px!important;
   line-height: 1.45!important;
   margin: 6px 0 10px!important;
 }
 .suite-sync-card button.suite-sync-primary {
-  background: linear-gradient(145deg,#f7c463,#e48d24)!important;
-  color: #241800!important;
+  background: var(--suite-amber-grad)!important;
+  color: var(--suite-on-amber)!important;
   border: 0!important;
   box-shadow: 0 8px 20px -8px rgba(232,147,44,.6)!important;
 }
@@ -6017,7 +5829,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   border: 0!important;
   background: transparent!important;
   box-shadow: none!important;
-  font-size: 11px!important;
+  font-size: 12px!important;
   font-weight: 600!important;
   text-decoration: underline;
   opacity: .75;
@@ -6029,7 +5841,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   margin-top: 8px;
 }
 .suite-sync-more button {
-  font-size: 11px!important;
+  font-size: 12px!important;
   font-weight: 600!important;
   padding: 8px 6px!important;
 }
@@ -6043,7 +5855,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   text-align: center;
 }
 .suite-modal-text {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
   opacity: .8;
   margin: 0 0 12px!important;
@@ -6071,8 +5883,8 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 }
 .suite-history-row.confirm {
   border: 0;
-  background: linear-gradient(145deg,#f7c463,#e48d24);
-  color: #241800;
+  background: var(--suite-amber-grad);
+  color: var(--suite-on-amber);
   font-weight: 700;
 }
 .app-update-actions.one {
@@ -6083,7 +5895,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 }
 .list-by {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   opacity: .9;
   color: var(--ink-soft);
@@ -6146,8 +5958,6 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 #views :is(.list-item, .category-row, .template-manage-row) {
   background: color-mix(in srgb, var(--surface-strong, var(--card)) 48%, transparent) !important;
   border-color: var(--glass-edge, var(--line)) !important;
-  -webkit-backdrop-filter: blur(14px) saturate(1.6);
-  backdrop-filter: blur(14px) saturate(1.6);
 }
 /* Scheda Notifiche: stesso vetro e stessi pulsanti gialli della Sincronizzazione */
 #pushCard:empty {
@@ -6163,8 +5973,8 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   padding: 14px 15px 15px;
 }
 #pushCard button.suite-sync-primary {
-  background: linear-gradient(145deg, #f7c463, #e48d24) !important;
-  color: #241800 !important;
+  background: var(--suite-amber-grad) !important;
+  color: var(--suite-on-amber) !important;
   border: 0 !important;
   box-shadow: 0 8px 20px -8px rgba(232, 147, 44, .6) !important;
 }
@@ -6193,7 +6003,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 }
 #pushCard .push-msg {
   margin: 10px 0 0;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.4;
   color: var(--ink-soft);
 }
@@ -6219,17 +6029,16 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 #views .section-block.suite-sync-card .suite-sync-status {
   margin: 0 0 12px !important;
 }
-#views .section-block.suite-sync-card input,
-#views .section-block.suite-sync-card select:not(#pushHourSelect) {
+#views .section-block.suite-sync-card input{
   width: 100%;
   box-sizing: border-box;
 }
 /* 1.15.2 — Spese totali: importi per persona leggibili in entrambi i temi (prima erano bianchi,
    invisibili in chiaro) e le due persone sulla stessa riga anche con il nuovo formato 1.234,56 € */
 #view-home .nd-paid-split { flex-wrap: nowrap !important; gap: 6px 14px !important; justify-content: center !important; }
-#view-home .nd-paid-split .hero-split-item { min-width: 0; gap: 5px; }
-#view-home .nd-paid-split .hero-split-label { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-#view-home .nd-paid-split .hero-split-value { color: var(--ink) !important; font-size: 13px !important; white-space: nowrap; }
+
+
+
 /* =====================================================================
    Noi Due 1.16.0 — Pannello "Aggiungi un prodotto" alla lista (rifatto)
    Scheda in vetro come il resto della suite: campo grande in evidenza,
@@ -6243,8 +6052,6 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   background: var(--glass-card, var(--card));
   border: 1px solid var(--glass-edge, var(--line));
   box-shadow: var(--glass-shadow, none);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
   transition: box-shadow .2s ease, border-color .2s ease;
 }
 #overlayRoot #sheetListDetail .lc.open,
@@ -6266,8 +6073,8 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   width: 28px;
   height: 28px;
   border-radius: 9px;
-  background: var(--amber-grad, linear-gradient(145deg, #f7c463, #e48d24));
-  color: var(--suite-on-amber, #241800);
+  background: var(--amber-grad, linear-gradient(145deg, var(--nd-amber-hi), var(--nd-amber)));
+  color: var(--suite-on-amber, var(--suite-on-amber));
   font-size: 15px;
   font-weight: 800;
   line-height: 1;
@@ -6291,17 +6098,6 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   font-weight: 500;
   opacity: .85;
 }
-#overlayRoot #sheetListDetail .lc-icon {
-  flex: none;
-  width: 42px;
-  height: 42px;
-  border-radius: 13px;
-  border: 1px solid var(--glass-edge, var(--line));
-  background: var(--glass-row, var(--card));
-  font-size: 15px;
-  line-height: 1;
-  padding: 0;
-}
 #overlayRoot #sheetListDetail .lc-more {
   display: grid;
   gap: 12px;
@@ -6317,11 +6113,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   from { opacity: 0; transform: translateY(-4px); }
   to { opacity: 1; transform: none; }
 }
-#overlayRoot #sheetListDetail .lc-grid {
-  display: grid;
-  gap: 10px;
-  align-items: end;
-}
+
 #overlayRoot #sheetListDetail .lc-field {
   display: grid;
   gap: 6px;
@@ -6329,7 +6121,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   margin: 0;
 }
 #overlayRoot #sheetListDetail .lc-label {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: .04em;
   text-transform: uppercase;
@@ -6448,7 +6240,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 }
 #overlayRoot #sheetListDetail .lc-chip.on,
 #overlayRoot #sheetListDetail .lc-seg-btn.on {
-  background: var(--teal-grad, linear-gradient(135deg, #3fb38e, #1f7a62));
+  background: var(--teal-grad, linear-gradient(135deg, var(--nd-teal), var(--nd-teal-deep)));
   border-color: transparent;
   color: #fff;
   box-shadow: 0 6px 16px -8px rgba(58, 166, 132, .9);
@@ -6482,8 +6274,8 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   height: 50px;
   border: 0;
   border-radius: 15px;
-  background: var(--amber-grad, linear-gradient(145deg, #f7c463, #e48d24));
-  color: var(--suite-on-amber, #241800);
+  background: var(--amber-grad, linear-gradient(145deg, var(--nd-amber-hi), var(--nd-amber)));
+  color: var(--suite-on-amber, var(--suite-on-amber));
   font: inherit;
   font-size: 15px;
   font-weight: 800;
@@ -6520,7 +6312,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   background: var(--glass-card, var(--card));
   color: var(--ink);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 650;
   white-space: nowrap;
 }
@@ -6528,7 +6320,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   display: none;
 }
 #overlayRoot #sheetListDetail .lc-tool span {
-  font-size: 11px;
+  font-size: 12px;
 }
 /* "Comprati spesso": pillole uniche con la stellina dentro (niente più blocchetto bianco in chiaro) */
 
@@ -6538,9 +6330,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 :root[data-theme="dark"] #overlayRoot #sheetListDetail .lc-label small {
   color: #f0b45a;
 }
-#overlayRoot #sheetListDetail .lc-grid {
-  grid-template-columns: auto minmax(0, 1fr);
-}
+
 #overlayRoot #sheetListDetail .lc-money {
   min-width: 0;
   width: auto;
@@ -6568,12 +6358,12 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   background: color-mix(in srgb, var(--ink) 6%, transparent);
   color: var(--ink);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   white-space: nowrap;
 }
 #sheetPeriodPicker .pp-all-chip.active {
-  background: linear-gradient(135deg, #3fb38e, #1f7a62);
+  background: var(--suite-teal-grad);
   border-color: transparent;
   color: #fff;
 }
@@ -6606,11 +6396,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   margin: 14px 0 6px !important;
   padding: 12px 0 12px !important;
   border-radius: 20px;
-  background: var(--glass-card, var(--card));
   border: 1px solid var(--glass-edge, var(--line));
-  box-shadow: var(--glass-shadow, none);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
 }
 #view-home .hl-card[hidden] {
   display: none !important;
@@ -6632,15 +6418,10 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   letter-spacing: -.2px;
 }
 #view-home .hl-title-ic {
-  display: grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 9px;
-  font-size: 13px;
 }
 #view-home .hl-sum {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ink-soft);
 }
@@ -6649,7 +6430,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   border: 0;
   background: none;
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   padding: 4px 2px;
 }
@@ -6658,7 +6439,6 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   gap: 8px;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
-  overscroll-behavior-x: contain;
   padding: 0 12px 2px;
   scroll-snap-type: x proximity;
   scrollbar-width: none;
@@ -6684,13 +6464,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 }
 #view-home .hl-em {
   grid-row: 1;
-  display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
-  font-size: 15px;
 }
 #view-home .hl-txt {
   display: grid;
@@ -6704,7 +6478,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   text-overflow: ellipsis;
 }
 #view-home .hl-txt small {
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
 }
 #view-home .hl-item.empty .hl-txt small {
@@ -6718,25 +6492,18 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 #view-liste .lv-card {
   width: 100%;
   border: 1px solid var(--glass-edge, var(--line));
-  background: var(--glass-card, var(--card));
-  box-shadow: var(--glass-shadow, none);
-  -webkit-backdrop-filter: blur(18px) saturate(1.4);
-  backdrop-filter: blur(18px) saturate(1.4);
   color: var(--ink);
   font: inherit;
   text-align: left;
   transition: transform .14s ease;
+  -webkit-tap-highlight-color: transparent;
 }
 #view-liste .lv-card:active {
   transform: scale(.985);
 }
 
 #view-liste .lv-em {
-  flex: none;
-  display: grid;
   place-items: center;
-  background: color-mix(in srgb, #e48d24 16%, transparent);
-  border: 1px solid color-mix(in srgb, #e48d24 28%, transparent);
 }
 #view-liste .lv-card.empty .lv-em {
   background: color-mix(in srgb, var(--ink) 6%, transparent);
@@ -6748,9 +6515,6 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 }
 #view-liste .lv-head small {
   color: var(--ink-soft);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
 }
 
 /* ---- Dettaglio lista: striscia "Da ricomprare" ---- */
@@ -6802,7 +6566,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
 .ls-ic {
   font-size: 15px;
   line-height: 1;
-  color: #3fb38e;
+  color: var(--nd-teal);
 }
 
 .ls-badge {
@@ -6814,7 +6578,7 @@ html.amounts-hidden :is(.budget-spent,.budget-limit,.budget-earned,.top-category
   padding: 0 5px;
   border-radius: 99px;
   font-style: normal;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   line-height: 18px;
   text-align: center;
@@ -6888,7 +6652,7 @@ body.ls-dragging .ls-scrim {
   background: transparent;
   color: var(--ink-soft);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 .ls-seg button.on {
@@ -6908,7 +6672,7 @@ body.ls-dragging .ls-scrim {
 .ls-dr-hint {
   margin: 0;
   padding: 2px 14px 8px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
 }
 .ls-dr-list {
@@ -6936,8 +6700,8 @@ body.ls-dragging .ls-scrim {
   transition: transform .12s ease, opacity .12s ease;
 }
 .ls-card.due {
-  border-color: color-mix(in srgb, #e48d24 50%, transparent);
-  background: color-mix(in srgb, #e48d24 10%, var(--glass-row, var(--card)));
+  border-color: color-mix(in srgb, var(--nd-amber) 50%, transparent);
+  background: color-mix(in srgb, var(--nd-amber) 10%, var(--glass-row, var(--card)));
 }
 .ls-card.in {
   opacity: .5;
@@ -6953,14 +6717,7 @@ body.ls-dragging .ls-scrim {
   100% { transform: none; }
 }
 .ls-em {
-  flex: none;
-  display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
-  font-size: 15px;
 }
 .ls-tx {
   flex: 1 1 auto;
@@ -6975,12 +6732,12 @@ body.ls-dragging .ls-scrim {
   text-overflow: ellipsis;
 }
 .ls-tx small {
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.3;
   color: var(--ink-soft);
 }
 .ls-card.due .ls-tx small {
-  color: #e48d24;
+  color: var(--nd-amber);
   font-weight: 650;
 }
 .ls-add {
@@ -6990,18 +6747,18 @@ body.ls-dragging .ls-scrim {
   width: 30px;
   height: 30px;
   border-radius: 10px;
-  background: linear-gradient(145deg, #f7c463, #e48d24);
-  color: #241800;
+  background: var(--suite-amber-grad);
+  color: var(--suite-on-amber);
   font-weight: 800;
   font-size: 15px;
 }
 .ls-card.in .ls-add {
-  background: color-mix(in srgb, #3fb38e 30%, transparent);
-  color: #3fb38e;
+  background: color-mix(in srgb, var(--nd-teal) 30%, transparent);
+  color: var(--nd-teal);
 }
 .ls-empty {
   margin: 10px 4px;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.45;
   color: var(--ink-soft);
 }
@@ -7024,8 +6781,8 @@ body.ls-dragging .ls-scrim {
 }
 .ls-foot-btn.primary {
   border: 0;
-  background: linear-gradient(145deg, #f7c463, #e48d24);
-  color: #241800;
+  background: var(--suite-amber-grad);
+  color: var(--suite-on-amber);
 }
 .ls-ghost {
   position: fixed;
@@ -7056,7 +6813,7 @@ body.ls-dragging .ls-scrim {
 .ls-ghost i {
   font-style: normal;
   font-weight: 800;
-  color: #e48d24;
+  color: var(--nd-amber);
 }
 .ls-ghost.drop {
   transition: transform .2s ease, opacity .2s ease;
@@ -7074,7 +6831,7 @@ body.ls-dragging #sheetListDetail #listTodo {
 }
 body.ls-over #sheetListDetail #listTodo {
   outline-color: rgba(228,141,36,.95);
-  background: color-mix(in srgb, #e48d24 8%, transparent);
+  background: color-mix(in srgb, var(--nd-amber) 8%, transparent);
 }
 /* ---- Statistiche: testo della legenda "Spese per categoria" più piccolo ---- */
 #views #view-stats .pie-legend {
@@ -7099,7 +6856,7 @@ body.ls-over #sheetListDetail #listTodo {
   align-items: baseline;
   gap: 6px;
   margin-left: auto;
-  font-size: 11px !important;
+  font-size: 12px !important;
   white-space: nowrap;
 }
 #views #view-stats .pie-legend-item .val b {
@@ -7108,7 +6865,7 @@ body.ls-over #sheetListDetail #listTodo {
 #views #view-stats .pie-legend-item .val small {
   min-width: 34px;
   text-align: right;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--ink-soft);
 }
@@ -7135,14 +6892,6 @@ html.amounts-hidden #views #view-stats .pie-legend-item .val::after {
   height: auto !important;
   border-radius: 18px;
   cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-}
-#view-liste .lv-em {
-  width: 40px !important;
-  height: 40px !important;
-  border-radius: 13px !important;
-  font-size: 17px !important;
-  line-height: 1;
 }
 #view-liste .lv-head {
   flex: 1 1 auto;
@@ -7155,7 +6904,7 @@ html.amounts-hidden #views #view-stats .pie-legend-item .val::after {
   line-height: 1.2;
 }
 #view-liste .lv-head small {
-  font-size: 11px !important;
+  font-size: 12px !important;
   line-height: 1.25;
 }
 
@@ -7180,10 +6929,10 @@ html.amounts-hidden #views #view-stats .pie-legend-item .val::after {
   backdrop-filter: none;
 }
 .ls-tab.acq {
-  background: linear-gradient(145deg, #3fb38e, #1f7a62) !important;
+  background: linear-gradient(145deg, var(--nd-teal), var(--nd-teal-deep)) !important;
 }
 .ls-tab.fav {
-  background: linear-gradient(145deg, #f7c463, #e48d24) !important;
+  background: var(--suite-amber-grad) !important;
 }
 .ls-tab .ls-ic {
   font-size: 17px !important;
@@ -7202,7 +6951,7 @@ html.amounts-hidden #views #view-stats .pie-legend-item .val::after {
 /* ---- Cassetto: cronologia acquisti ---- */
 .ls-day {
   margin: 8px 4px 0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: .05em;
   text-transform: uppercase;
@@ -7214,9 +6963,9 @@ html.amounts-hidden #views #view-stats .pie-legend-item .val::after {
 /* ---- Dettaglio lista: sezione Acquistato con data e ora, cestino ---- */
 #overlayRoot #sheetListDetail .list-when {
   margin-top: 1px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  color: #3fb38e;
+  color: var(--nd-teal);
   text-decoration: none !important;
 }
 #overlayRoot #sheetListDetail .lt-open {
@@ -7242,7 +6991,7 @@ html.amounts-hidden #views #view-stats .pie-legend-item .val::after {
 }
 #overlayRoot #sheetListTrash .lt-day {
   margin: 8px 2px 0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   letter-spacing: .05em;
   text-transform: uppercase;
@@ -7258,14 +7007,7 @@ html.amounts-hidden #views #view-stats .pie-legend-item .val::after {
   background: var(--glass-row, var(--card));
 }
 #overlayRoot #sheetListTrash .lt-em {
-  flex: none;
-  display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 11px;
-  background: color-mix(in srgb, var(--ink) 7%, transparent);
-  font-size: 15px;
 }
 #overlayRoot #sheetListTrash .lt-tx {
   flex: 1 1 auto;
@@ -7279,7 +7021,7 @@ html.amounts-hidden #views #view-stats .pie-legend-item .val::after {
   text-overflow: ellipsis;
 }
 #overlayRoot #sheetListTrash .lt-tx small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
 }
 #overlayRoot #sheetListTrash .lt-restore {
@@ -7288,8 +7030,8 @@ html.amounts-hidden #views #view-stats .pie-legend-item .val::after {
   height: 38px;
   border-radius: 12px;
   border: 1px solid var(--glass-edge, var(--line));
-  background: color-mix(in srgb, #3fb38e 18%, transparent);
-  color: #3fb38e;
+  background: color-mix(in srgb, var(--nd-teal) 18%, transparent);
+  color: var(--nd-teal);
   font-size: 15px;
   font-weight: 800;
 }
@@ -7299,18 +7041,13 @@ html.amounts-hidden #views #view-stats .pie-legend-item .val::after {
   width: 100% !important;
 }
 .list-actions {
-  width: 136px !important;
   justify-content: flex-end;
-}
-.list-actions button {
-  flex: 0 0 62px !important;
-  width: 62px;
 }
 .list-actions .la-ico {
   font-size: 15px !important;
 }
 .list-actions small {
-  font-size: 11px !important;
+  font-size: 12px !important;
 }
 .list-swipe-wrap.swipe-far .list-actions {
   width: max(136px, calc(var(--dx, 0px) * -1)) !important;
@@ -7329,12 +7066,12 @@ html.amounts-hidden #views #view-stats .pie-legend-item .val::after {
 #sheetPeriodPicker .pp-month-total {
   margin: 6px 0 0;
   text-align: center;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
 }
 #sheetPeriodPicker .calendar-cell .cal-amt {
   display: block;
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1;
   font-weight: 700;
   color: var(--ink-soft);
@@ -7372,11 +7109,6 @@ html.amounts-hidden #views #view-stats .pie-legend-item .val::after {
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
-#view-home .hl-em,
-#view-liste .lv-em {
-  background: color-mix(in srgb, var(--ink) 6%, transparent) !important;
-  border: 0 !important;
-}
 #view-home .hl-txt {
   flex: 1 1 auto;
 }
@@ -7384,11 +7116,8 @@ html.amounts-hidden #views #view-stats .pie-legend-item .val::after {
   color: var(--ink-soft) !important;
   font-weight: 600;
 }
-#view-home .hl-title-ic {
-  background: color-mix(in srgb, #3fb38e 18%, transparent) !important;
-}
 #view-home .hl-all {
-  color: #3fb38e !important;
+  color: var(--nd-teal) !important;
 }
 /* Anello: verde = quanto è già stato preso, numero = quanto resta */
 .lr-ring {
@@ -7414,7 +7143,7 @@ html.amounts-hidden #views #view-stats .pie-legend-item .val::after {
   stroke: color-mix(in srgb, var(--ink) 12%, transparent);
 }
 .lr-ring .lr-fg {
-  stroke: #3fb38e;
+  stroke: var(--nd-teal);
   stroke-linecap: round;
   transition: stroke-dashoffset .3s ease;
 }
@@ -7426,7 +7155,7 @@ html.amounts-hidden #views #view-stats .pie-legend-item .val::after {
   font-variant-numeric: tabular-nums;
 }
 .lr-ring.zero b {
-  color: #3fb38e;
+  color: var(--nd-teal);
   font-size: 13px;
 }
 #view-liste .lv-card .lr-ring {
@@ -7464,10 +7193,10 @@ html.amounts-hidden .stat-card-value::after {
 }
 /* ---- Suite: nessun testo sotto gli 11 px (leggibilità su iPhone) ---- */
 html body :is(#couplePaidALabel, #couplePaidBLabel, .forecast-card.wide > span, .hero-liquidity-item > span, .mv-row > .mv-date, .mv-meta-text > span, .mv-meta-text > .mv-acc, .mv-meta-text > .mv-sep, .mv-meta-text > .mv-split) {
-  font-size: 11px !important;
+  font-size: 12px !important;
 }
 html body #views :is(#couplePaidALabel, #couplePaidBLabel, .forecast-card.wide > span, .forecast-card > span) {
-  font-size: 11px !important;
+  font-size: 12px !important;
 }
 /* Pagatore: pallino del colore della persona invece del riquadro */
 html body .mv-meta-text > .mv-acc.mv-payer {
@@ -7489,9 +7218,9 @@ html body .mv-meta-text > .mv-acc.mv-payer {
 }
 /* Spesa registrata da una lista */
 html body .mv-meta-text > .mv-list-badge {
-  color: #3fb38e !important;
+  color: var(--nd-teal) !important;
   font-weight: 700;
-  font-size: 11px !important;
+  font-size: 12px !important;
 }
 #overlayRoot .tx-list-link {
   display: flex;
@@ -7500,8 +7229,8 @@ html body .mv-meta-text > .mv-list-badge {
   margin: 0 0 12px;
   padding: 10px 12px;
   border-radius: 14px;
-  background: color-mix(in srgb, #3fb38e 12%, transparent);
-  border: 1px solid color-mix(in srgb, #3fb38e 30%, transparent);
+  background: color-mix(in srgb, var(--nd-teal) 12%, transparent);
+  border: 1px solid color-mix(in srgb, var(--nd-teal) 30%, transparent);
 }
 #overlayRoot .tx-list-link .tx-list-ic {
   font-size: 17px;
@@ -7515,7 +7244,7 @@ html body .mv-meta-text > .mv-list-badge {
   font-size: 13px;
 }
 #overlayRoot .tx-list-link small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
   white-space: nowrap;
   overflow: hidden;
@@ -7543,7 +7272,7 @@ html body .mv-meta-text > .mv-list-badge {
   font-size: 13px;
 }
 #view-liste .lm-head small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
 }
 #view-liste .lm-bar {
@@ -7557,7 +7286,7 @@ html body .mv-meta-text > .mv-list-badge {
 #view-liste .lm-people {
   display: flex;
   gap: 16px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
 }
 #view-liste .lm-people span {
@@ -7583,7 +7312,7 @@ html body .mv-meta-text > .mv-list-badge {
   padding: 5px 10px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--ink) 6%, transparent);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* =========================================================
@@ -7639,18 +7368,6 @@ html body .mv-meta-text > .mv-list-badge {
   font-size: 13px !important;
 }
 /* La colonna dell'icona resta larga uguale in tutte le righe, anche con una sola emoji. */
-.mv-ic,
-#view-home .hl-em,
-#view-liste .lv-em,
-.ls-em,
-#overlayRoot #sheetListTrash .lt-em,
-.category-row .ic,
-.template-manage-row .ic {
-  min-width: 28px;
-}
-#overlayRoot #sheetListDetail .lc-icon {
-  min-width: 34px;
-}
 .mv-ic-item {
   display: inline-block !important;
   line-height: 1;
@@ -7698,10 +7415,6 @@ html body .mv-meta-text > .mv-list-badge {
    Un solo occhio fisso in alto a destra, e due grigi al posto del bianco:
    chiaro per le cifre normali, spento per quelle a zero. Verde e rosso restano.
    ===================================================================== */
-:root {
-  --num-plain: color-mix(in srgb, var(--ink) 82%, transparent);
-  --num-zero: color-mix(in srgb, var(--ink) 46%, transparent);
-}
 /* L'occhio: uno solo, fermo in alto a destra, resta lì anche scorrendo */
 #views .balance-hide:not(.eye-fixed) {
   display: none !important;
@@ -7741,17 +7454,11 @@ html body .mv-meta-text > .mv-list-badge {
 }
 
 /* I due grigi su ogni cifra neutra dell'app */
-#views :is(.mv-amt, .amt, .account-balance, .stat-card-value, .budget-spent,
-           .hero-amount, .hero-split-value, .pie-legend-item .val,
-           .lv-count, .list-price, .ls-price, .nd-amt, .gd-amt
-          ):not(.pos):not(.neg):not(.income):not(.expense):not(.zero),
+
 #overlayRoot :is(.mv-amt, .amt):not(.pos):not(.neg):not(.income):not(.expense) {
   color: var(--num-plain);
 }
-#views :is(.mv-amt, .amt, .account-balance, .stat-card-value, .budget-spent,
-           .hero-amount, .hero-split-value, .pie-legend-item .val).zero {
-  color: var(--num-zero) !important;
-}
+
 
 /* =====================================================================
    v1.24.0 — Tre azioni nello scorrimento, registro dei link, scheda prodotto
@@ -7780,7 +7487,7 @@ html body .mv-meta-text > .mv-list-badge {
 }
 .link-empty {
   margin: 6px 2px 0;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
 }
 .link-row {
@@ -7823,7 +7530,7 @@ html body .mv-meta-text > .mv-list-badge {
   text-overflow: ellipsis;
 }
 .link-info small {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--ink-soft);
   white-space: nowrap;
   overflow: hidden;
@@ -7875,7 +7582,7 @@ html body .mv-meta-text > .mv-list-badge {
   border-top: 0;
 }
 #sheetItemSummary .isum-row dt {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: .4px;
@@ -7891,7 +7598,7 @@ html body .mv-meta-text > .mv-list-badge {
 }
 #sheetItemSummary .isum-label {
   margin: 14px 2px 0;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: .5px;
@@ -7932,7 +7639,7 @@ html body .mv-meta-text > .mv-list-badge {
 #views .section-block:not(.suite-sync-card) > .section-head h2,
 #views .section-block:not(.suite-sync-card) > h2 {
   margin: 0 !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 800 !important;
   text-transform: uppercase;
   letter-spacing: .5px !important;
@@ -7955,7 +7662,7 @@ html body .mv-meta-text > .mv-list-badge {
   min-height: 24px !important;
   padding: 2px 7px 2px 9px !important;
   gap: 4px !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   border-radius: 999px !important;
 }
 #views .section-head .pill-btn.mini-btn {
@@ -7965,7 +7672,7 @@ html body .mv-meta-text > .mv-list-badge {
   min-width: 15px !important;
   height: 15px !important;
   padding: 0 4px !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   margin: 0 !important;
 }
 #views .section-head .pill-btn .chev {
@@ -8043,13 +7750,13 @@ html body .mv-meta-text > .mv-list-badge {
   border: 0;
   color: var(--ink);
   font: inherit;
-  font-size: 11px;
+  font-size: 12px;
   cursor: pointer;
 }
 #view-liste button.lm-chip:active { transform: scale(.96); }
 #view-liste .lm-chip.lm-all {
-  background: color-mix(in srgb, #3fb38e 18%, transparent);
-  color: #3fb38e;
+  background: color-mix(in srgb, var(--nd-teal) 18%, transparent);
+  color: var(--nd-teal);
   font-weight: 700;
 }
 .pu-menu .pu-sub {
@@ -8133,18 +7840,9 @@ html body .mv-meta-text > .mv-list-badge {
 /* =====================================================================
    Noi Due 1.31 (da Bilancio 1.41.0 — Pannello unico Movimento / Ricorrente / Pianificato
    ===================================================================== */
-#overlayRoot .sheet .kind-switch {
-  margin: 0 0 12px !important;
-}
-#overlayRoot .sheet .kind-switch .type-opt {
-  font-size: 13px !important;
-  padding-left: 4px !important;
-  padding-right: 4px !important;
-}
-#overlayRoot .sheet .kind-switch .type-opt.active {
-  background: var(--suite-select-grad, linear-gradient(135deg,#3fb38e,#1f7a62)) !important;
-  color: #fff !important;
-}
+
+
+
 /* Cadenza e Scadenza sulla stessa riga */
 #overlayRoot .sheet .rec-when-row {
   display: grid !important;
@@ -8165,6 +7863,10 @@ html body .mv-meta-text > .mv-list-badge {
   min-width: 0;
   font-size: 15px;
   text-overflow: ellipsis;
+  box-sizing: border-box !important;
+  margin: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
 }
 #overlayRoot .sheet .recurring-options {
   display: flex !important;
@@ -8186,7 +7888,7 @@ html body .mv-meta-text > .mv-list-badge {
   gap: 2px;
 }
 .movement-action-btn.add-main small {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   opacity: .75;
 }
@@ -8205,11 +7907,7 @@ html body .mv-meta-text > .mv-list-badge {
   white-space: nowrap;
 }
 #overlayRoot .sheet .rec-when-row select {
-  box-sizing: border-box !important;
   height: 46px !important;
-  margin: 0 !important;
-  padding-top: 0 !important;
-  padding-bottom: 0 !important;
 }
 
 /* =====================================================================
@@ -8217,43 +7915,29 @@ html body .mv-meta-text > .mv-list-badge {
    Ordine: titolo piccolo + Salva · tipo (compatto) · IMPORTO · nome · uscita/entrata + data
    ===================================================================== */
 #overlayRoot .sheet .sheet-head.add-head {
-  display: flex !important;
-  align-items: center !important;
   justify-content: space-between !important;
-  gap: 10px !important;
   margin: 0 2px 8px !important;
   min-height: 40px;
 }
 #overlayRoot .sheet .add-head .add-eyebrow {
   margin: 0 !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   font-weight: 800 !important;
   text-transform: uppercase !important;
   letter-spacing: .6px !important;
-  line-height: 1.2 !important;
   color: var(--ink-soft) !important;
   font-family: var(--suite-font-body, inherit) !important;
+  overflow: visible !important;
 }
 #overlayRoot .sheet .add-head .primary-btn {
   margin: 0 !important;
   position: static !important;
+  line-height: 32px !important;
 }
 /* Tipo di movimento: una riga sottile, non ingombrante */
 #overlayRoot .sheet .add-kind-slot:empty { display: none; }
-#overlayRoot .sheet .add-kind-slot .kind-switch {
-  margin: 0 0 4px !important;
-  padding: 3px !important;
-  min-height: 0 !important;
-  border-radius: 12px !important;
-}
-#overlayRoot .sheet .add-kind-slot .kind-switch .type-opt {
-  min-height: 32px !important;
-  height: 32px !important;
-  padding: 0 6px !important;
-  font-size: 13px !important;
-  font-weight: 700 !important;
-  border-radius: 9px !important;
-}
+
+
 /* Importo: la prima cosa */
 #overlayRoot .sheet .add-kind-slot + .amount-field,
 #overlayRoot .sheet .add-head + .add-kind-slot + .amount-field {
@@ -8309,8 +7993,7 @@ html body .mv-meta-text > .mv-list-badge {
   border-radius: 12px !important;
 }
 #overlayRoot .sheet .add-date-hint {
-  margin: -6px 2px 12px !important;
-  font-size: 11px !important;
+  font-size: 12px !important;
   color: var(--ink-soft);
 }
 @media (max-width: 360px) {
@@ -8336,7 +8019,6 @@ html body .mv-meta-text > .mv-list-badge {
   border-radius: 10px !important;
   font-size: 13px !important;
   font-weight: 800 !important;
-  line-height: 32px !important;
 }
 #overlayRoot .sheet .add-name-row .add-name-input::placeholder {
   font-size: 13px !important;
@@ -8354,9 +8036,7 @@ html body .mv-meta-text > .mv-list-badge {
   gap: 8px !important;
 }
 #overlayRoot .sheet .add-head .add-eyebrow {
-  overflow: hidden;
   text-overflow: ellipsis;
-  white-space: nowrap;
 }
 #overlayRoot .sheet .add-head .type-toggle.add-type-mini {
   display: inline-flex !important;
@@ -8371,7 +8051,6 @@ html body .mv-meta-text > .mv-list-badge {
   flex: none !important;
   min-height: 28px !important;
   height: 28px !important;
-  padding: 0 9px !important;
   font-size: 12px !important;
   font-weight: 700 !important;
   border-radius: 8px !important;
@@ -8437,8 +8116,7 @@ html body .mv-meta-text > .mv-list-badge {
 }
 
 #overlayRoot #sheetAddTx .sheet-head.add-head,
-#overlayRoot #sheetRecurringForm .sheet-head.add-head,
-#overlayRoot #sheetPlannedForm .sheet-head.add-head {
+#overlayRoot #sheetRecurringForm .sheet-head.add-head{
   display: grid !important;
   grid-template-columns: minmax(0, 1fr) auto auto !important;
   grid-template-areas: none !important;
@@ -8449,7 +8127,6 @@ html body .mv-meta-text > .mv-list-badge {
 }
 #overlayRoot .sheet .add-head .add-eyebrow {
   white-space: normal !important;
-  overflow: visible !important;
   line-height: 1.15 !important;
 }
 #overlayRoot .sheet .add-head .add-type-mini .type-opt {
@@ -8606,9 +8283,6 @@ html body .mv-meta-text > .mv-list-badge {
 #overlayRoot #sheetListDetail .list-check-btn {
   display: grid;
   place-items: center;
-  width: 48px;
-  height: 48px;
-  margin: -6px -2px -6px 0;
   padding: 0;
   border: 0;
   border-radius: 50%;
@@ -8618,14 +8292,11 @@ html body .mv-meta-text > .mv-list-badge {
   -webkit-tap-highlight-color: transparent;
 }
 #overlayRoot #sheetListDetail .list-check-btn .list-check {
-  width: 32px !important;
-  height: 32px !important;
   border-width: 2.5px !important;
-  font-size: 17px !important;
 }
 #overlayRoot #sheetListDetail .list-check-btn:active .list-check {
   transform: scale(.88);
-  background: color-mix(in srgb, var(--emerald-soft, #3fb38e) 35%, transparent);
+  background: color-mix(in srgb, var(--emerald-soft, var(--nd-teal)) 35%, transparent);
 }
 
 /* ---- Pulsanti dello scorrimento più grandi ---- */
@@ -8675,8 +8346,8 @@ html body .mv-meta-text > .mv-list-badge {
 }
 #overlayRoot #sheetListItem .item-save-btn {
   border: 0 !important;
-  background: var(--amber-grad, linear-gradient(145deg, #f7c463, #e48d24)) !important;
-  color: var(--suite-on-amber, #241800) !important;
+  background: var(--amber-grad, linear-gradient(145deg, var(--nd-amber-hi), var(--nd-amber))) !important;
+  color: var(--suite-on-amber, var(--suite-on-amber)) !important;
   box-shadow: 0 6px 16px rgba(228, 141, 36, .3);
 }
 #overlayRoot #sheetListItem .item-save-btn svg {
@@ -8717,7 +8388,7 @@ html body .mv-meta-text > .mv-list-badge {
   border-radius: 14px !important;
   font-size: 24px !important;
 }
-#overlayRoot #sheetListItem .item-link-field .field-hint { font-size: 11px; }
+#overlayRoot #sheetListItem .item-link-field .field-hint { font-size: 12px; }
 
 /* =====================================================================
    Noi Due 1.41.0
@@ -8769,13 +8440,12 @@ html.amounts-hidden #views :is(.budget-spent, .budget-limit, .budget-earned, .to
    Noi Due 1.42.0 — stessa scala di Bilancio · righe senza testi tagliati
    · "+" che si nasconde scorrendo · menu a tendina senza anello tagliato
    ===================================================================== */
-:root { --sz-title: 13px; --sz-text: 11px; --sz-fig: 12px; --sz-hero: 22px; }
 
 /* ---- Cifre grandi alla stessa scala della Home di Bilancio ---- */
 html:root body #views .hero .hero-amount { font-size: var(--sz-hero) !important; line-height: 1.15 !important; letter-spacing: -.01em !important; }
 html:root body #views .hero .hero-label { font-size: var(--sz-text) !important; }
-html:root body #views .hero .hero-split-label { font-size: var(--sz-text) !important; }
-html:root body #views .hero .hero-split-value { font-size: var(--sz-fig) !important; font-weight: 800 !important; }
+
+
 html:root body #views .stat-card-value { font-size: 15px !important; }
 html:root body #views .group-card-amt { font-size: 13px !important; font-weight: 800 !important; }
 html:root body #views .group-detail-hero .hero-amount { font-size: var(--sz-hero) !important; }
@@ -8814,7 +8484,6 @@ html:root body #views { padding-bottom: calc(150px + env(safe-area-inset-bottom)
 .lists-empty-hint b { display: block; font-size: 14px; color: var(--ink); margin-bottom: 2px; }
 
 /* ---- Altro: sezioni richiudibili ---- */
-#view-more details.more-fold { margin: 0 0 12px; }
 #view-more details.more-fold > summary {
   list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
   padding: 12px 14px; border-radius: 16px; font-size: 13px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; color: var(--ink-soft);
@@ -8828,7 +8497,6 @@ html:root body #views { padding-bottom: calc(150px + env(safe-area-inset-bottom)
 #view-more details.more-fold { margin: 14px 0 12px; }
 
 /* ---- Barra di navigazione più in basso (v. 1.58.1 / 1.42.1) ---- */
-:root { --tab-bottom: max(6px, calc(env(safe-area-inset-bottom) - 16px)); }
 html:root body .tabbar { bottom: var(--tab-bottom) !important; }
 html:root body .fab { bottom: calc(var(--tab-bottom) + 84px) !important; }
 
@@ -8840,7 +8508,6 @@ html:root body .fab { bottom: calc(var(--tab-bottom) + 84px) !important; }
 .color-row::-webkit-scrollbar { display: none; }
 .color-row .color-swatch { flex: 0 0 auto; }
 /* ===== Bolle "Analisi" (comuni alle app) ===== */
-:root{--bub-zero:rgba(120,128,136,.16);--bub-zero-ink:rgba(120,128,136,.85);--bub-in:#16c46a;--bub-out:#7c4dff;--bub-save:#f5b53d}
 .bub-card{padding:16px 16px 10px}
 .bub-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px}
 .bub-head h2,.bub-head h3{margin:0;font-size:22px;font-weight:800;letter-spacing:-.4px}
@@ -8905,7 +8572,7 @@ html:root body #views #view-home > .hero.nh-card {
 }
 :root:not([data-theme="dark"]) body #views #view-home > .hero.nh-card { box-shadow: 0 16px 30px -16px rgba(14,90,70,.55), inset 0 1px 0 rgba(255,255,255,.25) !important; }
 html:root body #views #view-home > .hero.nh-card .hero-label {
-  margin: 0 !important; min-height: 20px; font-size: 11.5px !important; font-weight: 800 !important; letter-spacing: .09em !important;
+  margin: 0 !important; min-height: 20px; font-size: 12px !important; font-weight: 800 !important; letter-spacing: .09em !important;
   text-transform: uppercase !important; color: rgba(255,255,255,.8) !important; text-align: left !important;
 }
 html:root body #views #view-home > .hero.nh-card .nh-big {
@@ -8918,18 +8585,18 @@ html:root body #views #view-home > .hero.nh-card .nh-pills { display: flex; flex
 html:root body #views #view-home > .hero.nh-card .nh-pills:empty { display: none; }
 html:root body #views #view-home > .hero.nh-card .nh-pill { display: inline-flex; align-items: baseline; gap: 5px; padding: 5px 10px; border-radius: 999px; background: rgba(0,0,0,.18); border: 1px solid rgba(255,255,255,.12); font-variant-numeric: tabular-nums; }
 html:root body #views #view-home > .hero.nh-card .nh-pill.up { background: rgba(120,20,20,.28); }
-html:root body #views #view-home > .hero.nh-card .nh-pill i { font-style: normal; font-size: 10px; color: rgba(255,255,255,.8); }
+html:root body #views #view-home > .hero.nh-card .nh-pill i { font-style: normal; font-size: 12px; color: rgba(255,255,255,.8); }
 html:root body #views #view-home > .hero.nh-card .nh-pill.up i { color: #ffb4a8; }
 html:root body #views #view-home > .hero.nh-card .nh-pill.down i { color: #8ff5c9; }
 html:root body #views #view-home > .hero.nh-card .nh-pill.set i { color: #ffd28a; }
 html:root body #views #view-home > .hero.nh-card .nh-pill b { font-size: 13.5px; font-weight: 800; color: #fff; }
-html:root body #views #view-home > .hero.nh-card .nh-pill small { font-size: 11.5px; color: rgba(255,255,255,.75); }
+html:root body #views #view-home > .hero.nh-card .nh-pill small { font-size: 12px; color: rgba(255,255,255,.75); }
 html:root body #views #view-home > .hero.nh-card .nh-spark { margin: -10px -16px -6px; height: 56px; }
 html:root body #views #view-home > .hero.nh-card .nh-spark:empty { display: none; }
 html:root body #views #view-home > .hero.nh-card .nh-spark svg { display: block; width: 100%; height: 56px; opacity: .9; }
 html:root body #views #view-home > .hero.nh-card .nh-tiles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
 html:root body #views #view-home > .hero.nh-card .nh-tile { display: grid; gap: 3px; min-width: 0; padding: 8px 9px; border-radius: 13px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.1); }
-html:root body #views #view-home > .hero.nh-card .nh-tile small { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 10.5px; color: rgba(255,255,255,.78); white-space: nowrap; }
+html:root body #views #view-home > .hero.nh-card .nh-tile small { display: flex; align-items: center; gap: 5px; min-width: 0; font-size: 12px; color: rgba(255,255,255,.78); white-space: nowrap; }
 html:root body #views #view-home > .hero.nh-card .nh-tile small span { overflow: hidden; text-overflow: ellipsis; }
 html:root body #views #view-home > .hero.nh-card .nh-dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.25); }
 html:root body #views #view-home > .hero.nh-card .nh-dot.joint { background: #D4A83A; }
@@ -8967,12 +8634,12 @@ html:root body #views #view-home > .hero.nh-card .nh-tile b { font-size: clamp(1
 .lk-opt:active{transform:scale(.97)}
 .lk-opt .lk-em{font-size:22px;line-height:1}
 .lk-opt b{font-size:14px;font-weight:800}
-.lk-opt small{font-size:11px;color:var(--ink-soft);line-height:1.2}
+.lk-opt small{font-size:12px;color:var(--ink-soft);line-height:1.2}
 .lk-opt.on{border-color:var(--emerald);background:color-mix(in srgb,var(--emerald) 16%,transparent);box-shadow:0 0 0 3px color-mix(in srgb,var(--emerald) 18%,transparent)}
 .lk-hint{display:block;margin-top:8px;line-height:1.35}
 
 /* Etichetta del tipo nella pagina Liste */
-#view-liste .lv-kind{display:inline-block;font-style:normal;font-size:10.5px;font-weight:750;padding:1px 7px;margin-right:6px;border-radius:999px;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink);vertical-align:1px}
+#view-liste .lv-kind{display:inline-block;font-style:normal;font-size:12px;font-weight:750;padding:1px 7px;margin-right:6px;border-radius:999px;background:color-mix(in srgb,var(--ink) 9%,transparent);color:var(--ink);vertical-align:1px}
 #view-liste .lv-kind.lk-todo{background:color-mix(in srgb,var(--emerald) 20%,transparent)}
 #view-liste .lv-kind.lk-shopping{background:color-mix(in srgb,#D4A83A 24%,transparent)}
 #view-liste .lv-head small{white-space:normal!important;overflow:visible!important;text-overflow:clip!important;display:block}
@@ -8995,7 +8662,7 @@ html:root body #views #view-home > .hero.nh-card .nh-tile b { font-size: clamp(1
 .is-todo .lc-linkrow{justify-content:flex-end}
 .list-item.td-item .list-text{display:grid;gap:3px}
 .td-meta{display:flex;flex-wrap:wrap;gap:5px;align-items:center}
-.td-meta small{display:inline-flex!important;align-items:center;gap:3px;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;line-height:1.5;margin:0!important}
+.td-meta small{display:inline-flex!important;align-items:center;gap:3px;font-size:12px;font-weight:700;padding:1px 7px;border-radius:999px;line-height:1.5;margin:0!important}
 .td-due{background:color-mix(in srgb,var(--emerald) 16%,transparent);color:var(--ink)}
 .td-due.td-today{background:color-mix(in srgb,#D4A83A 26%,transparent)}
 .td-due.td-late{background:color-mix(in srgb,var(--rust) 22%,transparent);color:var(--rust)}
@@ -9082,7 +8749,7 @@ html:root body #views #view-home > .hero.nh-card .nh-tile b { font-size: clamp(1
 .settle-alert{margin:8px 0 0;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--rust) 18%,transparent);color:var(--ink);font-size:13px;font-weight:650;text-align:center}
 .settle-alert[hidden]{display:none!important}
 .settle-alert-btn{appearance:none;display:block;margin:10px auto 0;border:0;background:none;color:var(--ink-soft);font:inherit;font-size:12.5px;font-weight:650;padding:4px 8px;cursor:pointer}
-.group-card.empty{opacity:.55}
+.group-card.empty{opacity:.72}
 .group-card.empty .group-card-text span:last-child{display:none}
 
 #overlayRoot #sheetListItem.is-todo #itemPrioSwitch{display:none!important}
@@ -9098,10 +8765,10 @@ html:root body #views #view-home > .hero.nh-card .nh-tile b { font-size: clamp(1
 .hb-em{grid-row:1;width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:color-mix(in srgb,var(--ink) 7%,transparent);font-size:14px}
 .hb-txt{display:grid;min-width:0}
 .hb-txt b{font-size:13.5px;font-weight:750;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.hb-txt small{font-size:11.5px;color:var(--ink-soft)}
+.hb-txt small{font-size:12px;color:var(--ink-soft)}
 .hb-row.over .hb-txt small{color:var(--rust);font-weight:700}
 .hb-amt{text-align:right;font-weight:800;font-size:13.5px;display:grid}
-.hb-amt small{font-size:11px;font-weight:600;color:var(--ink-soft)}
+.hb-amt small{font-size:12px;font-weight:600;color:var(--ink-soft)}
 .hb-bar{grid-column:1 / -1;position:relative;height:7px;border-radius:99px;background:color-mix(in srgb,var(--ink) 9%,transparent);overflow:visible}
 .hb-bar i{display:block;height:100%;border-radius:99px;background:var(--emerald)}
 .hb-row.warn .hb-bar i{background:#D4A83A}
@@ -9114,3 +8781,178 @@ html:root body #views #view-home > .hero.nh-card .nh-tile b { font-size: clamp(1
 .nd-del-list{display:block;width:100%;margin:22px 0 4px;padding:13px 16px;border-radius:14px;border:1.5px solid color-mix(in srgb,var(--rust) 55%,transparent);background:color-mix(in srgb,var(--rust) 10%,transparent);color:var(--rust);font:inherit;font-size:15px;font-weight:750;cursor:pointer}
 .nd-del-list[hidden]{display:none!important}
 .nd-del-list:active{transform:scale(.98)}
+
+/* =====================================================================
+   Noi Due 1.50.0 — Leggibilità, tocco, tema scuro, pannelli.
+   Tutto qui in fondo, così si trova in un posto solo. Colori e token restano quelli della suite.
+   ===================================================================== */
+
+/* ---- G9: i controlli di sistema (calendario, menu, barre di scorrimento) seguono il tema ---- */
+:root[data-theme="dark"] { color-scheme: dark; }
+:root[data-theme="light"] { color-scheme: light; }
+
+/* ---- G1: contrasto ---- */
+/* scheda attiva della barra in basso: stesso verde, un tono più scuro (testo bianco leggibile, 4,8:1) */
+html:root:root body .tabbar .tab.active[data-view],
+html:root:root body .tabbar .tab.active[data-view]:active {
+  background: linear-gradient(135deg, #23806a, #1a6352) !important;
+  background-image: linear-gradient(135deg, #23806a, #1a6352) !important;
+}
+/* frecce verdi su fondo bianco: verde scuro della suite */
+html:root[data-theme="light"] body .pick-btn .pb-chev { color: var(--nd-teal-deep); }
+/* occhio ambra nel tema chiaro: un tono più scuro (5,2:1 invece di 3,7:1) */
+html:root:root[data-theme="light"] .eye-fixed,
+html:root:root[data-theme="light"] .balance-hide { color: #a35a08 !important; }
+/* testi spenti con opacità: più leggibili */
+.fixed-card.paused { opacity: .7; }
+
+/* ---- G2: testi minimi 12 px (anche quelli della suite in Noi Due) ---- */
+html body .pick-btn .pb-tx small,
+html body .sp-pop .sp-title,
+html body .sp-pop .sp-tx small { font-size: 12px; }
+
+/* le etichette della barra in basso restano a 11 px (come le app di iPhone): a 12 "Statistiche" non ci sta */
+html body .tabbar .tab span { font-size: 11px !important; }
+
+/* ---- G3: le aree di tocco ancora sotto i 44 px dopo l'allargamento automatico (SuiteTap, max 10 px per lato) ---- */
+html body #views .hl-all { min-height: 28px; display: inline-flex; align-items: center; }
+html body #settleAlertBtn { min-height: 28px; }
+html body .ls-tab { min-width: 44px; }
+html body .bub-months button { min-width: 32px; min-height: 30px; }
+
+/* ---- G4: riquadro "Budget del mese" ---- */
+#view-home .nd-budget .hb-total { display: grid; gap: 7px; padding: 0 12px 12px; margin-bottom: 10px; border-bottom: 1px solid color-mix(in srgb, var(--ink) 8%, transparent); }
+#view-home .nd-budget .hb-total-line { display: flex; align-items: baseline; flex-wrap: wrap; gap: 4px 8px; font-variant-numeric: tabular-nums; }
+#view-home .nd-budget .hb-total-line b { font-size: 22px; font-weight: 800; letter-spacing: -.01em; }
+#view-home .nd-budget .hb-total-line span { font-size: 14px; font-weight: 600; color: var(--ink-soft); }
+#view-home .nd-budget .hb-total-line em { margin-left: auto; font-style: normal; font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+#view-home .nd-budget .hb-total.over .hb-total-line em { color: var(--rust); }
+#view-home .nd-budget .hb-total .hb-bar { height: 9px; }
+#view-home .nd-budget .hb-total.warn .hb-bar i { background: #D4A83A; }
+#view-home .nd-budget .hb-total.over .hb-bar i { background: var(--rust); }
+#view-home .nd-budget .hl-head .hl-title { white-space: nowrap; }
+
+/* ---- G6: l'occhio solo dove ci sono cifre (non in Liste e Altro, né con un pannello aperto) ---- */
+html[data-view="liste"] .eye-fixed,
+html[data-view="more"] .eye-fixed,
+html[data-view="transactions"] .eye-fixed,
+html.sheet-open .eye-fixed { opacity: 0 !important; pointer-events: none !important; visibility: hidden; }
+
+/* ---- G7: niente sfocatura sugli elementi ripetuti (righe, celle, card delle liste): su iPhone meno recenti
+        appesantisce lo scorrimento. Resta su barra in basso, pannelli e riquadro in alto. ---- */
+html body :is(.category-row, .template-manage-row, .calendar-cell, .pie-legend-item, .group-card, .list-item, .hl-item, .hl-card, .lv-card, .ls-tab, .mv-ic, .hl-em, .hl-title-ic, .lv-em, .ls-em),
+html body #overlayRoot #sheetListDetail .lc,
+html body #views :is(.list-item, .category-row, .template-manage-row) {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+/* il menu delle azioni non anima più la sfocatura (solo il colore di fondo) */
+.movement-action-overlay { transition: background .18s ease !important; }
+
+/* ---- G10: pannelli con la tastiera aperta (vedi visualViewport in app.js) ---- */
+.sheet { max-height: 88vh; max-height: 88dvh; }
+html.kb-open #overlayRoot .sheet.show { bottom: var(--kb, 0px) !important; max-height: calc(var(--vvh, 100dvh) - 12px) !important; }
+
+/* ---- G11: avvisi in basso ---- */
+/* errore: stesso riquadro di vetro della suite, ma pallino rosso e ✕ per chiudere (non sparisce da solo) */
+html:root[data-theme] body #appToast.toast-error::before { background: #c8372f; box-shadow: 0 0 0 3px color-mix(in srgb, #c8372f 25%, transparent); }
+html:root[data-theme] body #appToast.toast-error { border-color: color-mix(in srgb, #c8372f 45%, transparent) !important; }
+html:root[data-theme] body #appToast .toast-x { min-width: 32px; min-height: 32px; padding: 0 !important; }
+
+/* ---- G12: titolo dei pannelli con lo stato attivo (per VoiceOver), senza anello visibile al tocco ---- */
+.sheet [tabindex="-1"]:focus, .sheet [tabindex="-1"]:focus-visible { outline: none !important; }
+.tabbar .tab:focus-visible, .pill-btn:focus-visible, .hl-all:focus-visible { outline: 2px solid var(--emerald, var(--nd-green)); outline-offset: 2px; }
+
+/* ---- G15: "Da fare" nel + (Spesa a tutta larghezza, poi due per riga) ---- */
+.add-choice-grid .movement-action-btn.add-recent.add-main { grid-column: 1 / -1 !important; }
+.add-choice-grid .movement-action-btn.add-todo { grid-column: span 3 !important; }
+.movement-action-btn.add-todo .movement-action-icon { background: linear-gradient(145deg, #a9d7ea, #4fa8c9) !important; color: #fff !important; font-size: 15px; }
+.todo-pick { display: grid; gap: 8px; margin: 6px 0 4px; }
+.todo-pick-btn { display: grid; grid-template-columns: 28px 1fr auto; align-items: center; gap: 10px; min-height: 48px; padding: 8px 12px; border-radius: 12px; border: 1px solid color-mix(in srgb, var(--ink) 12%, transparent); background: color-mix(in srgb, var(--ink) 4%, transparent); color: inherit; text-align: left; font: inherit; }
+.todo-pick-btn b { font-weight: 700; }
+.todo-pick-btn small { color: var(--ink-soft); font-size: 12px; }
+
+/* ---- B6: scelta di "Azzera" ---- */
+.reset-scope { display: grid; gap: 8px; margin: 8px 0 4px; }
+.reset-opt { display: grid; gap: 3px; min-height: 56px; padding: 10px 12px; border-radius: 12px; text-align: left; font: inherit; color: inherit; border: 1px solid color-mix(in srgb, var(--ink) 14%, transparent); background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.reset-opt b { font-weight: 750; }
+.reset-opt small { font-size: 12.5px; color: var(--ink-soft); line-height: 1.35; }
+.reset-opt.danger { border-color: color-mix(in srgb, var(--rust, #a8322d) 45%, transparent); }
+.reset-opt.danger b { color: var(--rust, #a8322d); }
+
+/* ---- B12: backup vecchio ---- */
+.import-old-warn { margin: 8px 0 0; padding: 9px 11px; border-radius: 10px; font-size: 13px; line-height: 1.4; background: color-mix(in srgb, var(--nd-amber) 16%, transparent); border: 1px solid color-mix(in srgb, var(--nd-amber) 40%, transparent); }
+
+/* ---- F1: pallino della sincronizzazione accanto all'occhio ---- */
+.sync-dot-btn { position: fixed; top: calc(env(safe-area-inset-top, 0px) + 13px); right: 56px; z-index: 60; width: 30px; height: 30px; border-radius: 50%; border: 0; padding: 0; background: transparent; display: grid; place-items: center; }
+.sync-dot-btn::after { content: ""; position: absolute; inset: -7px; }
+.sync-dot-btn i { width: 11px; height: 11px; border-radius: 50%; background: var(--nd-green); box-shadow: 0 0 0 3px color-mix(in srgb, var(--nd-green) 25%, transparent); }
+.sync-dot-btn.wait i { background: #e0a030; box-shadow: 0 0 0 3px color-mix(in srgb, #e0a030 28%, transparent); }
+.sync-dot-btn.err i { background: #c8372f; box-shadow: 0 0 0 3px color-mix(in srgb, #c8372f 28%, transparent); }
+.sync-dot-btn.busy i { animation: syncPulse 1s ease-in-out infinite; }
+@keyframes syncPulse { 50% { opacity: .45; } }
+.sync-dot-btn[hidden] { display: none; }
+html.sheet-open .sync-dot-btn { opacity: 0; pointer-events: none; }
+html[data-view="liste"] .sync-dot-btn, html[data-view="more"] .sync-dot-btn { right: 14px; }
+html[data-view="transactions"] .sync-dot-btn { display: none; }
+@media (prefers-reduced-motion: reduce) { .sync-dot-btn.busy i { animation: none; } }
+.sync-info-list { display: grid; gap: 6px; max-height: 42vh; overflow: auto; margin: 6px 0; padding: 0; list-style: none; text-align: left; }
+.sync-info-list li { display: grid; gap: 1px; padding: 7px 10px; border-radius: 10px; background: color-mix(in srgb, var(--ink, #888) 5%, transparent); font-size: 13px; }
+.sync-info-list li small { color: var(--ink-soft); font-size: 12px; }
+.sync-info-banner { margin: 0 0 8px; padding: 9px 11px; border-radius: 10px; font-size: 13px; line-height: 1.4; background: color-mix(in srgb, #c8372f 14%, transparent); border: 1px solid color-mix(in srgb, #c8372f 40%, transparent); }
+
+/* ---- F2/F3: copie automatiche e spazio usato ---- */
+.autobk-list { display: grid; gap: 6px; margin: 8px 0 4px; }
+.autobk-row { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.autobk-row b { display: block; font-size: 14px; }
+.autobk-row small { color: var(--ink-soft); font-size: 12px; }
+.autobk-row button { min-height: 36px; }
+.storage-line { margin: 6px 2px 0; font-size: 12.5px; color: var(--ink-soft); }
+
+/* ---- F12: "Modificato · Annulla" usa l'avviso con pulsante già esistente ---- */
+
+/* ---- T3: variabili usate da regole vecchie ma mai definite (ora puntano ai token; l'aspetto non cambia perché
+        suite-ui.css le sovrascrive) ---- */
+
+/* =====================================================================
+   Noi Due 1.51.0 — regole nuove (scontrino, statistiche per persona, chi sta facendo la spesa)
+   ===================================================================== */
+/* ---- F8: scontrino sul movimento ---- */
+.receipt-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.receipt-row .pill-btn { min-height: 44px; }
+.receipt-thumb { position: relative; width: 56px; height: 56px; padding: 0; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; background: color-mix(in srgb, var(--ink) 6%, transparent); display: grid; place-items: center; cursor: zoom-in; }
+.receipt-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.receipt-thumb[hidden], .receipt-thumb img[hidden] { display: none; }
+.receipt-thumb.missing::before { content: "🧾"; font-size: 22px; opacity: .7; }
+.tx-detail-row .receipt-thumb { margin-left: auto; }
+.nd-receipt-view { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; padding: max(16px, env(safe-area-inset-top)) 12px max(16px, env(safe-area-inset-bottom)); background: rgba(0,0,0,.88); }
+.nd-receipt-view img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
+.nd-receipt-view .sheet-close { position: absolute; top: max(12px, env(safe-area-inset-top)); right: 12px; width: 44px; height: 44px; border-radius: 50%; border: 0; background: rgba(255,255,255,.16); color: #fff; font-size: 18px; }
+/* ---- F9: Statistiche › Persone ---- */
+.per-box { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); }
+.per-line { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 4px 2px 10px; font-size: 13px; color: var(--ink-soft); }
+.per-line span { display: inline-flex; align-items: center; gap: 6px; }
+.per-line i { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.per-line b { color: var(--ink); }
+.per-rows { display: grid; gap: 8px; }
+.per-row { display: grid; grid-template-columns: 34px 1fr 70px; align-items: center; gap: 10px; font-size: 13px; }
+.per-m { color: var(--ink-soft); text-transform: capitalize; }
+.per-row b { text-align: right; font-variant-numeric: tabular-nums; }
+.per-bar { display: flex; height: 12px; border-radius: 6px; overflow: hidden; background: color-mix(in srgb, var(--ink) 7%, transparent); }
+.per-bar i { display: block; height: 100%; min-width: 2px; }
+.per-bar.per-empty { width: 100%; }
+.per-quota { margin: 10px 2px 0; font-size: 12.5px; color: var(--ink-soft); line-height: 1.4; }
+/* ---- F10: ultimi 12 mesi di un prodotto ---- */
+.pu-year { margin: 0 0 10px; padding: 10px 12px; border-radius: 12px; background: color-mix(in srgb, var(--ink) 5%, transparent); }
+.pu-year p { margin: 0 0 8px; font-size: 13px; color: var(--ink-soft); }
+.pu-year p b { color: var(--ink); }
+.pu-year-bars { display: grid; grid-template-columns: repeat(12, 1fr); gap: 4px; align-items: end; height: 54px; }
+.pu-year-bars span { display: grid; grid-template-rows: 1fr auto; height: 100%; gap: 2px; }
+.pu-year-bars i { align-self: end; display: block; min-height: 2px; border-radius: 3px; background: var(--emerald); }
+.pu-year-bars small { font-size: 11px; text-align: center; color: var(--ink-soft); }
+/* ---- F13: chi sta facendo la spesa ---- */
+.nd-presence { margin: 0 2px 8px; padding: 8px 12px; border-radius: 12px; font-size: 13px; font-weight: 700; line-height: 1.35; color: var(--ink); background: color-mix(in srgb, var(--nd-amber) 16%, transparent); border: 1px solid color-mix(in srgb, var(--nd-amber) 40%, transparent); }
+.nd-presence[hidden] { display: none; }
+/* con la terza scheda "Persone" mesi e schede non stanno su una riga: le schede vanno sotto i mesi */
+#statsBubbles .bub-row { flex-wrap: wrap; row-gap: 10px; }
+#statsBubbles .bub-li em { white-space: nowrap; }

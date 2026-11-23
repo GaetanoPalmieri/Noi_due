@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Noi Due — Spese di coppia</title>
-<meta name="app-version" content="1.49.1">
+<meta name="app-version" content="1.51.0">
 <meta name="description" content="Spese di coppia: chi ha pagato, chi deve a chi, budget e statistiche.">
 
 <!-- PWA / iOS home screen -->
-<link rel="manifest" href="manifest.json?v=1.49.1">
+<link rel="manifest" href="manifest.json?v=1.51.0">
 <meta name="theme-color" content="#12181F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,12 +16,21 @@
 <!-- iPhone: icona nella cartella principale, senza ?v=, con la dimensione dichiarata (la legge anche Safari più vecchio). -->
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon-precomposed.png">
-<link rel="icon" href="icons/icon-192.png?v=1.49.1">
+<link rel="icon" href="icons/icon-192.png?v=1.51.0">
 
-<link rel="stylesheet" href="style.css?v=1.49.1">
+<!-- v1.50.0 — Prima di disegnare la pagina: tema salvato (niente lampo chiaro col tema scuro) e copertura del
+     Face ID (niente dati visibili prima della schermata di blocco). suite.js e app.js sono in fondo alla pagina. -->
+<script>
+(function(){try{var r=document.documentElement,m=localStorage.getItem("noidue_theme")||"system";
+var t=m==="system"?(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"dark":"light"):m;
+r.setAttribute("data-theme",t);var c=document.querySelector('meta[name="theme-color"]');if(c)c.setAttribute("content",t==="dark"?"#12181F":"#F1F2ED");
+var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r.classList.add("suite-locked");}catch(e){}})();
+</script>
+<link rel="stylesheet" href="style.css?v=1.51.0">
+<link rel="stylesheet" href="suite-ui.css?v=1.51.0">
 <!-- Token grafici condivisi dalle 4 app: va caricato per ultimo. -->
-<link rel="stylesheet" href="suite-ui.css?v=1.49.1">
-<link rel="stylesheet" href="suite-tokens.css?v=1.49.1">
+<link rel="stylesheet" href="suite-tokens.css?v=1.51.0">
+
 </head>
 <body>
 
@@ -49,6 +58,9 @@
 
   <!-- Occhio "nascondi importi": uno solo, fisso in alto a destra, uguale in ogni scheda -->
   <button class="balance-hide eye-fixed" id="toggleBalanceFixed" type="button" aria-label="Nascondi importi"></button>
+  <!-- v1.50.0 — Pallino della sincronizzazione: verde a posto, ambra modifiche in attesa da più di 10 minuti, rosso errore -->
+  <button class="sync-dot-btn" id="syncDot" type="button" aria-label="Stato della sincronizzazione" hidden><i aria-hidden="true"></i></button>
+
 
   <main id="views">
 
@@ -67,48 +79,29 @@
         <div class="nh-tiles">
           <div class="nh-tile"><small><i class="nh-dot" id="ndDotA"></i><span id="ndPaidALabel">Persona 1</span></small><b id="ndPaidA">0,00 €</b></div>
           <div class="nh-tile"><small><i class="nh-dot" id="ndDotB"></i><span id="ndPaidBLabel">Persona 2</span></small><b id="ndPaidB">0,00 €</b></div>
-          <div class="nh-tile joint"><small><i class="nh-dot joint"></i><span>Cassa comune</span></small><b id="ndPaidJoint">0,00 €</b></div>
+          <div class="nh-tile joint"><small><i class="nh-dot joint"></i><span title="Cassa comune">Comune</span></small><b id="ndPaidJoint">0,00 €</b></div>
         </div>
         <button type="button" class="couple-strip nh-act" id="homeCoupleStrip" aria-label="Apri Saldi">
           <span class="couple-avs"><span class="couple-av sm" id="stripAvA">1</span><span class="couple-av sm b" id="stripAvB">2</span></span>
           <span class="couple-strip-text"><span id="stripWho">Siete in pari</span><strong id="stripAmount">0,00 €</strong></span>
           <span class="chev" aria-hidden="true">›</span>
         </button>
-        <div class="nh-legacy" hidden aria-hidden="true">
-          <button class="balance-hide" id="toggleHomeBalance" type="button" aria-label="Nascondi importi" tabindex="-1"></button>
-          <div class="hero-liquidity"><strong id="ndBudgetLeft">0,00 €</strong></div>
-        </div>
       </div>
       <section class="home-lists hl-card" id="homeLists" aria-label="Liste"></section>
       <section class="hl-card nd-budget" id="homeBudget" aria-label="Budget del mese" hidden></section>
 
-      <!-- Elementi ereditati da Bilancio, non usati in Noi Due: restano nascosti perché il codice comune li aggiorna. -->
-      <div class="nd-legacy" hidden aria-hidden="true">
-        <p id="netAmount"></p><span id="incomeAmount"></span><span id="expenseAmount"></span>
-        <button type="button" id="homeMainAccountCard"><span id="homeMainAccountName"></span><strong id="homeMainAccountBalance"></strong></button>
-        <strong id="homeAllAccountsBalance"></strong>
-        <div id="mainAccountSetupNotice" hidden><button type="button" id="goSetMainAccountBtn"></button></div>
-        <strong id="currentBalanceAmount"></strong><strong id="forecastBalanceAmount"></strong><strong id="upcomingImpactAmount"></strong>
-        <div id="upcomingHomeBlock"><button id="openRPFromHome"></button><div id="upcomingHomeList"></div><p id="upcomingHomeEmpty"></p></div>
-      </div>
+      <!-- v1.51.0 — T4: tolti i pezzi di Bilancio nascosti (saldi dei conti, prossimi movimenti) e le chiamate che li aggiornavano. -->
 
       <div class="section-block">
         <div class="section-head">
           <h2>Movimenti recenti</h2>
           <div class="section-head-actions">
-            <button class="pill-btn mini-btn" id="openCalendarBtn">📅</button>
+            <button class="pill-btn mini-btn" id="openCalendarBtn" aria-label="Calendario dei movimenti">📅</button>
             <button class="pill-btn" id="seeAllTx"><span class="sa-label">Vedi tutti</span><span class="count-badge" id="seeAllTxCount"></span><span class="chev">›</span></button>
           </div>
         </div>
         <div id="recentTx" class="tx-list"></div>
         <p class="empty-hint" id="txEmptyHint" hidden>Nessun movimento questo mese. Tocca + per aggiungerne uno.</p>
-      </div>
-
-      <div class="section-block nd-legacy" hidden>
-        <div class="section-head"><h2>Budget e spese per categoria</h2></div>
-        <p id="budgetPeriodHint" class="budget-period-hint">Budget mensili</p>
-        <div id="budgetList" class="budget-list"></div>
-        <p class="empty-hint" id="budgetEmptyHint" hidden>Nessuna categoria di spesa.</p>
       </div>
 
       <p class="app-version">Versione <span data-app-version></span></p>
@@ -207,39 +200,12 @@
 
     <!-- ===== STATISTICHE ===== -->
     <section class="view" id="view-stats" data-view="stats">
-      <div class="section-block nd-off" hidden>
-        <div class="section-head"><h2>Spese per categoria</h2><button class="chart-info-btn" data-chart-info="ripartizione" aria-label="Spiega grafico ripartizione">i</button></div>
-        <div class="type-toggle stats-nature-toggle" id="statsNatureToggle"><button class="type-opt active" data-stats-nature="expense">Uscite</button><button class="type-opt" data-stats-nature="income">Entrate</button></div>
-        <div class="type-toggle" id="statsGroupToggle">
-          <button class="type-opt active" data-group="category">Categorie</button>
-          <button class="type-opt" data-group="macro">Macrocategorie</button>
-        </div>
-        <div class="chart-wrap" id="pieWrap"></div>
-        <div id="pieLegend" class="pie-legend"></div>
-      </div>
       <div class="section-block">
         <div class="section-head trend-head"><h2>Andamento delle spese</h2><button class="chart-info-btn" data-chart-info="andamento" aria-label="Spiega grafico andamento">i</button></div>
-        <div class="stats-period-filter" hidden>
-          <label for="statsRangeSelect">Periodo statistiche</label>
-          <select id="statsRangeSelect" aria-label="Periodo delle statistiche">
-            <option value="1w">1 settimana</option>
-            <option value="2w">2 settimane</option>
-            <option value="1m" selected>1 mese</option>
-            <option value="2m">2 mesi</option>
-            <option value="3m">3 mesi</option>
-            <option value="6m">6 mesi</option>
-            <option value="1y">1 anno</option>
-          </select>
-        </div>
-
         <div class="type-toggle trend-mode-toggle" id="trendModeToggle"><button class="type-opt active" data-trend-mode="flow">Spese</button><button class="type-opt" data-trend-mode="balance">Saldo cumulato</button><button class="type-opt" data-trend-mode="compare">Confronto mensile</button></div>
         <div class="chart-wrap" id="barWrap"></div>
         <div id="trendLegend" class="pie-legend"></div>
         <div id="statsInsights" class="stat-card-grid"></div>
-      </div>
-      <div class="section-block nd-off" hidden>
-        <div class="section-head"><h2>Chi ha pagato</h2><button class="chart-info-btn" data-chart-info="conti" aria-label="Spiega grafico conti">i</button></div>
-        <div id="accountBreakdown" class="account-breakdown"></div>
       </div>
     </section>
 
@@ -300,6 +266,10 @@
           <button class="settings-row" id="importBtn">
             <span>Importa backup</span><span class="chev">›</span>
           </button>
+          <!-- v1.50.0 — copie automatiche giornaliere sul telefono -->
+          <button class="settings-row" id="autoBackupBtn">
+            <span>Copie automatiche</span><span class="chev">›</span>
+          </button>
           <input type="file" id="importFile" accept="application/json,.json,text/plain" hidden>
           <button class="settings-row" id="undoImportBtn" hidden>
             <span>Annulla ultima importazione</span><span class="chev">›</span>
@@ -308,6 +278,7 @@
             <span>Azzera tutti i dati</span><span class="chev">›</span>
           </button>
         </div>
+        <p class="storage-line" id="storageLine" hidden></p>
       </div>
 
       <p class="app-version">Noi Due v<span data-app-version></span> · dati sul telefono e, se colleghi la sincronizzazione, anche online</p>
@@ -915,7 +886,7 @@
   </div>
 </template>
 
-<script src="suite.js?v=1.49.1"></script>
-<script src="app.js?v=1.49.1"></script>
+<script src="suite.js?v=1.51.0"></script>
+<script src="app.js?v=1.51.0"></script>
 </body>
 </html>

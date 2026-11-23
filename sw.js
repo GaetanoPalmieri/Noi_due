@@ -3,23 +3,23 @@
    - Pagina: rete con timeout di 3 secondi, poi la copia salvata (veloce anche con segnale scarso).
    - File con ?v= e icone: prima la cache; un nuovo rilascio cambia ?v= e quindi l'indirizzo.
    - Il nuovo worker resta in attesa finché l'app non chiede di attivarlo (avviso "Aggiorna"). */
-const VERSION = '1.49.1';
+const VERSION = '1.51.0';
 const PREFIX = 'noidue-cache-';
 const CACHE = PREFIX + VERSION;
 const SHELL = [
   './',
   './index.html',
-  './suite.js?v=1.49.1',
-  './style.css?v=1.49.1',
-  './suite-ui.css?v=1.49.1',
-  './suite-tokens.css?v=1.49.1',
-  './app.js?v=1.49.1',
-  './manifest.json?v=1.49.1',
-  './icons/icon-192.png?v=1.49.1',
-  './icons/icon-512.png?v=1.49.1',
-  './icons/icon-maskable-192.png?v=1.49.1',
-  './icons/icon-maskable-512.png?v=1.49.1',
-  './icons/apple-touch-icon.png?v=1.49.1',
+  './suite.js?v=1.51.0',
+  './style.css?v=1.51.0',
+  './suite-ui.css?v=1.51.0',
+  './suite-tokens.css?v=1.51.0',
+  './app.js?v=1.51.0',
+  './manifest.json?v=1.51.0',
+  './icons/icon-192.png?v=1.51.0',
+  './icons/icon-512.png?v=1.51.0',
+  './icons/icon-maskable-192.png?v=1.51.0',
+  './icons/icon-maskable-512.png?v=1.51.0',
+  './icons/apple-touch-icon.png?v=1.51.0',
   './apple-touch-icon.png',
   './apple-touch-icon-precomposed.png'
 ];
@@ -67,7 +67,9 @@ self.addEventListener('fetch', (event) => {
     const timeout = new Promise((resolve) => setTimeout(resolve, NETWORK_TIMEOUT_MS));
     event.respondWith(
       Promise.race([network, timeout])
-        .then((res) => res || caches.match('./index.html'))
+        /* v1.50.0 — una risposta d'errore del server (404/500) non vale come pagina buona: si usa la copia salvata */
+        .then((res) => (res && res.ok ? res : caches.match('./index.html').then((c) => c || res)))
+
         .catch(() => caches.match('./index.html'))
         .then((res) => res || network)
     );

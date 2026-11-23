@@ -2,16 +2,34 @@ NOI DUE — spese di coppia e liste condivise (PWA)
 
 FILE DELL'APP (da pubblicare)
 index.html · app.js · style.css · suite.js · suite-ui.css · suite-tokens.css · sw.js · manifest.json · icons/
-Ogni nuova versione cambia VERSION in sw.js e ?v= in index.html (stesso numero), altrimenti i telefoni non si aggiornano.
+· apple-touch-icon.png · apple-touch-icon-precomposed.png (nella cartella principale: li usa l'iPhone)
+Ogni nuova versione cambia VERSION in sw.js e ?v= in index.html e manifest.json (stesso numero), altrimenti i
+telefoni non si aggiornano. Dalla 1.50.0 lo fa da solo: python3 bump.py 1.52.0 (controlla anche che coincidano).
 
 SUPABASE
-supabase/functions/notify-noidue/index.ts — notifiche all'altra persona e riepilogo mensile.
-Guide: GUIDA_NOTIFICHE.txt, GUIDA_FACEID.txt, GUIDA_AI.txt.
+supabase/functions/notify-noidue/index.ts — notifiche all'altra persona e riepilogo mensile (l'unica giusta:
+le vecchie index.ts sono in _non_usati e non vanno usate).
+supabase/*.sql — da eseguire una volta, come spiegato nelle guide e nelle note di versione.
+  notifiche_1.51.sql (1.51.0): interruttori budget e spese fisse + trigger più leggero (dopo la funzione nuova).
+  foto_scontrini.sql (1.51.0): SOLO se in Storage manca il bucket "foto".
+Guide: GUIDA_NOTIFICHE.txt, GUIDA_FACEID.txt.
 
 NOTE DI VERSIONE
-note_noidue/NOTE_x.y.z.txt dalla 1.48.0 (le più vecchie sono nella cartella principale; note_versioni contiene copie delle note di Bilancio).
-Ultima: 1.49.0 — to-do ricorrenti con promemoria, modalità negozio, budget di coppia, Saldi a fisarmonica.
+note_noidue/NOTE_x.y.z.txt dalla 1.48.0; le più vecchie in note_noidue/vecchie.
+Ultima: 1.51.0 — scontrino sulla spesa, Statistiche › Persone e confronto con la media, storico lungo degli
+acquisti, "chi sta facendo la spesa", avvisi budget e spese fisse (con i passi su Supabase), CSS riordinato.
+
+TEST
+node analisi/test-1.51.0.cjs — rilancia i test della 1.50 (unione, sincronizzazione tra due telefoni, caricamento)
+e prova le novità della 1.51, compresa la funzione notify-noidue (serve Node 22.13 o più nuovo). Da lanciare prima
+di ogni versione. Con NOIDUE_OLD=<cartella della 1.50.0 estratta dallo zip> prova anche un telefono non aggiornato.
+Foto automatiche per controllare la grafica: analisi/schermate/ (schermate.py, confronta.py; istruzioni dentro).
 
 DATI
 Tutto sta sul telefono (localStorage "noidue_v1") e, se attivata, nella sincronizzazione di coppia.
+Copie automatiche giornaliere sul telefono: Altro › Dati › Copie automatiche.
 Backup: Altro › Esporta / condividi backup. Importa backup: Altro › Importa backup.
+
+ALTRO
+_non_usati/ — file vecchi o di altre app (RecompApp, Bilancio), tenuti solo per sicurezza.
+analisi/ — analisi delle migliorie e test.

@@ -8956,3 +8956,54 @@ html[data-view="transactions"] .sync-dot-btn { display: none; }
 /* con la terza scheda "Persone" mesi e schede non stanno su una riga: le schede vanno sotto i mesi */
 #statsBubbles .bub-row { flex-wrap: wrap; row-gap: 10px; }
 #statsBubbles .bub-li em { white-space: nowrap; }
+
+/* v1.52.0 — Dieta e ricette (Liste › 🥗) e lista Spesa divisa in "Da acquistare" / "Acquistati sempre" */
+#view-liste .dt-entry { display: flex; align-items: center; gap: 12px; width: 100%; margin: 6px 0 4px; padding: 14px 16px; border-radius: 20px;
+  border: 1px solid var(--glass-edge, var(--line)); background: var(--glass-card, var(--card)); box-shadow: var(--glass-shadow, none);
+  -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+#view-liste .dt-entry:active { transform: scale(.985); }
+.dt-entry-em { font-size: 24px; width: 42px; height: 42px; display: grid; place-items: center; border-radius: 14px; background: color-mix(in srgb, var(--emerald) 18%, transparent); flex: none; }
+.dt-entry-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.dt-entry-txt b { font-size: 16px; } .dt-entry-txt small { font-size: 12.5px; color: var(--ink-soft); }
+.dt-entry > i, .dt-meal > i { font-style: normal; font-size: 22px; color: var(--ink-soft); flex: none; }
+#view-dieta .dt-top { display: flex; align-items: center; gap: 10px; }
+#view-dieta .dt-title { margin: 0; font-size: 28px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
+#view-dieta .dt-top { padding-right: 56px; }
+.sheet .dt-recipe-shop { justify-content: center; font-weight: 700; }
+#view-dieta .dt-card { margin-top: 12px; padding: 14px; border-radius: 20px; border: 1px solid var(--glass-edge, var(--line));
+  background: var(--glass-card, var(--card)); box-shadow: var(--glass-shadow, none); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); }
+#view-dieta .dt-head p { margin: 8px 0 12px; font-size: 13px; line-height: 1.4; color: var(--ink-soft); }
+#view-dieta .dt-kcal { display: flex; gap: 8px; flex-wrap: wrap; }
+#view-dieta .dt-kcal span { padding: 6px 10px; border-radius: 999px; font-size: 13px; background: color-mix(in srgb, var(--pc) 16%, transparent); border: 1px solid color-mix(in srgb, var(--pc) 40%, transparent); }
+#view-dieta .dt-shopweek { width: 100%; justify-content: center; min-height: 42px; }
+#view-dieta .dt-tabs { margin-top: 14px; }
+#view-dieta .dt-days { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-top: 12px; }
+#view-dieta .dt-day { min-height: 38px; padding: 0; border-radius: 12px; border: 1px solid var(--glass-edge, var(--line)); background: var(--glass-row, transparent); color: var(--ink); font: inherit; font-size: 13px; font-weight: 600; }
+#view-dieta .dt-day.on { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+#view-dieta .dt-dayname { margin: 0 2px 6px; font-size: 13px; font-weight: 700; color: var(--ink-soft); text-transform: uppercase; letter-spacing: .06em; }
+#view-dieta .dt-meal { display: grid; grid-template-columns: 1fr auto auto; grid-template-areas: "lbl lbl arr" "name time arr"; align-items: center; column-gap: 8px; row-gap: 2px;
+  width: 100%; padding: 11px 4px; border: 0; border-bottom: 1px solid var(--line); background: none; color: var(--ink); font: inherit; text-align: left; cursor: pointer; }
+#view-dieta .dt-list .dt-meal { grid-template-areas: "name time arr"; }
+#view-dieta .dt-meal:last-of-type { border-bottom: 0; }
+#view-dieta .dt-meal > small:first-child { grid-area: lbl; font-size: 12px; color: var(--ink-soft); }
+#view-dieta .dt-meal-name { grid-area: name; font-size: 15px; font-weight: 600; }
+#view-dieta .dt-time { grid-area: time; font-size: 12px; color: var(--ink-soft); }
+#view-dieta .dt-meal > i { grid-area: arr; }
+#view-dieta .dt-snack { margin-top: 8px; padding-top: 10px; border-top: 1px solid var(--line); }
+#view-dieta .dt-snack small { font-size: 12px; color: var(--ink-soft); }
+#view-dieta .dt-snack p { margin: 4px 0 0; font-size: 13px; line-height: 1.4; }
+#view-dieta .dt-sec { margin-top: 18px; }
+#view-dieta .dt-list { margin-top: 6px; padding-top: 4px; padding-bottom: 4px; }
+.sheet .dt-time-line { margin: 0 0 10px; font-size: 13px; color: var(--ink-soft); }
+.sheet .dt-ing { width: 100%; border-collapse: collapse; font-size: 14px; }
+.sheet .dt-ing th { text-align: left; font-size: 12px; padding: 0 6px 6px 0; }
+.sheet .dt-ing td { padding: 7px 6px 7px 0; border-top: 1px solid var(--line); vertical-align: top; }
+.sheet .dt-ing td:not(:first-child), .sheet .dt-ing th:not(:first-child) { white-space: nowrap; }
+.sheet .dt-steps { margin: 14px 0 6px; padding-left: 20px; font-size: 14px; line-height: 1.5; }
+.sheet .dt-steps li { margin-bottom: 6px; }
+.sheet .dt-recipe-shop { width: 100%; margin-top: 10px; min-height: 46px; }
+.list-section { display: flex; align-items: baseline; justify-content: space-between; margin: 16px 2px 4px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
+.list-section:first-child { margin-top: 2px; }
+.list-section b { font-size: 15px; } .list-section span { font-size: 13px; font-weight: 700; color: var(--ink-soft); }
+.list-section.ls-always b { color: var(--emerald); }
+.list-section-empty { margin: 8px 2px 4px; font-size: 13px; color: var(--ink-soft); }

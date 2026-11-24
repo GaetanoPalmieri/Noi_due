@@ -1,5 +1,13 @@
 // Noi Due — notifiche push "Il tuo partner ha aggiunto/rimosso qualcosa" + "Riepilogo mensile".
 //
+// v1.51.0 (app 1.51.0):
+//  - F6: quando una spesa fa passare l'85% o il 100% del budget di coppia di una categoria (mese in corso), avviso push a
+//    tutti e due i telefoni (interruttore per telefono: colonna budget_alert, se esiste).
+//  - F7: preavviso delle spese fisse: nel giro orario, dalle 18 alle 21, una volta al giorno per telefono, le spese fisse
+//    che scadono domani (colonne fixed_remind e last_fixed_sent: supabase/notifiche_1.51.sql).
+//  - T9: il trigger può mandare dati "snelli" (solo le parti che servono, e i movimenti/le liste solo se cambiati):
+//    la funzione funziona sia con i dati interi (trigger vecchio) sia con quelli snelli (trigger nuovo).
+//
 // v1.21.0: nelle liste la notifica dice quali prodotti sono stati aggiunti ("➕ Spesa: latte, pane, mele")
 // e quali sono stati presi ("✓ Preso da Spesa: …").
 //
@@ -269,6 +277,68 @@ function settleAlert(oldData: any, newData: any) {
   return { debtor, creditor, amount: Math.abs(after), T, name: C.name };
 }
 
+/* ---------- v1.51.0 — F6: budget di coppia superato (85% e 100%), stessa logica dell'app (budgetCrossMessage) ---------- */
+function budgetAlerts(oldData: any, newData: any) {
+  // con i dati snelli i movimenti ci sono solo se sono cambiati: se mancano, niente da controllare
+  if (!Array.isArray(oldData?.transactions) || !Array.isArray(newData?.transactions)) return [];
+  const ym = localNow("Europe/Rome").today.slice(0, 7);
+  const spent = (d: any, id: any) => d.transactions.filter((t: any) => t && t.type === "expense" && !t.isBalanceAdjustment && t.categoryId === id && typeof t.date === "string" && t.date.startsWith(ym)).reduce((s: number, t: any) => s + (Number(t.amount) || 0), 0);
+  const out: any[] = [];
+  (Array.isArray(newData?.categories) ? newData.categories : []).filter((c: any) => c && c.kind !== "income" && Number(c.budget) > 0).forEach((c: any) => {
+    const b = Number(c.budget), before = spent(oldData, c.id), after = spent(newData, c.id);
+    if (before <= b && after > b) out.push({ level: "over", name: String(c.name || "Categoria"), emoji: String(c.emoji || ""), b, after, ym });
+    else if (before < b * 0.85 && after >= b * 0.85) out.push({ level: "warn", name: String(c.name || "Categoria"), emoji: String(c.emoji || ""), b, after, ym });
+  });
+  return out;
+}
+function budgetPayload(a: any, showAmounts: boolean) {
+  const m = monthName(a.ym);
+  const title = a.level === "over" ? `🔴 Budget superato · ${a.name}` : `⚠️ ${a.name}: ${Math.round(a.after / a.b * 100)}% del budget`;
+  const body = showAmounts
+    ? (a.level === "over" ? `${a.emoji ? a.emoji + " " : ""}Speso ${fmt(a.after)} su ${fmt(a.b)} ${aMese(a.ym)} (${fmt(a.after - a.b)} oltre).` : `${a.emoji ? a.emoji + " " : ""}Speso ${fmt(a.after)} su ${fmt(a.b)} ${aMese(a.ym)}.`)
+    : (a.level === "over" ? `Avete superato il budget di ${m} per ${a.name}.` : `Siete vicini al budget di ${m} per ${a.name}.`);
+  return { title, body, tag: `noidue-budget-${a.ym}-${a.name}`, url: "./" };
+}
+
+/* ---------- v1.51.0 — F7: preavviso delle spese fisse che scadono domani ---------- */
+const FIXED_FROM = 18, FIXED_TO = 21;
+function isoAdd(iso: string, days: number) { const d = new Date(iso + "T12:00:00Z"); d.setUTCDate(d.getUTCDate() + days); return d.toISOString().slice(0, 10); }
+// stessa regola dell'app (stepDateISO): mesi con il giorno dell'inizio, fine mese resta fine mese
+function stepISO(iso: string, freq: string, anchorISO: string) {
+  if (freq === "weekly") return isoAdd(iso, 7);
+  const months = freq === "yearly" ? 12 : freq === "bimonthly" ? 2 : freq === "quarterly" ? 3 : freq === "semiannual" ? 6 : 1;
+  const [y, m] = iso.split("-").map(Number), [ay, am, ad] = anchorISO.split("-").map(Number);
+  const lastOf = (yy: number, mm: number) => new Date(Date.UTC(yy, mm, 0)).getUTCDate(); // mm 1-12
+  const anchorEnd = ad === lastOf(ay, am);
+  const t = new Date(Date.UTC(y, m - 1 + months, 1)), ty = t.getUTCFullYear(), tm = t.getUTCMonth() + 1, tl = lastOf(ty, tm);
+  return `${ty}-${pad2(tm)}-${pad2(anchorEnd ? tl : Math.min(ad, tl))}`;
+}
+function fixedTomorrow(data: any, today: string) {
+  const tomorrow = isoAdd(today, 1), out: any[] = [];
+  const tx = Array.isArray(data?.transactions) ? data.transactions : [];
+  (Array.isArray(data?.recurring) ? data.recurring : []).forEach((r: any) => {
+    if (!r || r.active === false || r.type === "income" || !/^\d{4}-\d{2}-\d{2}$/.test(String(r.startDate || ""))) return;
+    let d = /^\d{4}-\d{2}-\d{2}$/.test(String(r.nextDate || "")) ? r.nextDate : r.startDate, n = 0;
+    while (d < tomorrow && n < 600) { d = stepISO(d, r.freq, r.startDate); n++; }
+    if (d !== tomorrow) return;
+    if (r.endDate && d > r.endDate) return;
+    const max = Number(r.maxOccurrences) || 0;
+    if (max > 0) { let x = r.startDate, i = 1; while (x < d && i <= max + 1) { x = stepISO(x, r.freq, r.startDate); i++; } if (x !== d || i > max) return; }
+    if (tx.some((t: any) => t && t.recurringId === r.id && (t.earlyFor === d || t.date === d))) return; // già pagata in anticipo
+    out.push(r);
+  });
+  return out;
+}
+function fixedMessage(data: any, today: string, showAmounts: boolean) {
+  const list = fixedTomorrow(data, today);
+  if (!list.length) return null;
+  const C = makeCouple(data);
+  const lines = list.slice(0, 5).map((r: any) => `${String(r.name || "Spesa fissa").slice(0, 40)}${showAmounts ? " · " + fmt(Number(r.amount) || 0) : ""}${C.accOwner(r.accountId) === "joint" ? " (cassa comune)" : ` (${C.name(C.accOwner(r.accountId))})`}`);
+  if (list.length > 5) lines.push(`e altre ${list.length - 5}`);
+  const tot = list.reduce((s: number, r: any) => s + (Number(r.amount) || 0), 0);
+  return { title: list.length === 1 ? `📅 Domani: ${String(list[0].name || "spesa fissa").slice(0, 40)}` : `📅 Domani ${list.length} spese fisse${showAmounts ? " · " + fmt(tot) : ""}`, body: lines.join("\n"), tag: `noidue-fisse-${today}`, url: "./" };
+}
+
 async function loadCouple(coupleId: string) {
   const { data } = await admin.from("noidue_data").select("data").eq("couple_id", coupleId).maybeSingle();
   return data?.data ?? null;
@@ -333,7 +403,19 @@ Deno.serve(async (req) => {
         if (r === "ok") sent++;
         if (r === "ok" || r === "nothing") await admin.from("push_subscriptions").update({ last_monthly_sent: key }).eq("id", s.id);
       }
-      return json({ monthly: sent, todo: todoSent, skipped, total: subs?.length || 0 });
+      // v1.51.0 — F7: preavviso delle spese fisse di domani (dalle 18, una volta al giorno, se le colonne esistono)
+      let fixedSent = 0;
+      for (const s of subs || []) {
+        if (!("last_fixed_sent" in s) || s.fixed_remind === false) continue;
+        const { today, hour } = localNow(s.tz);
+        if (hour < FIXED_FROM || hour > FIXED_TO || s.last_fixed_sent === today) continue;
+        if (!cache.has(s.couple_id)) cache.set(s.couple_id, await loadCouple(s.couple_id));
+        const msg = fixedMessage(cache.get(s.couple_id), today, !!s.show_amounts); // importi solo se "Mostra gli importi" è acceso, come nel riepilogo
+        if (!msg) continue;
+        const r = await send(s, msg);
+        if (r === "ok") { fixedSent++; await admin.from("push_subscriptions").update({ last_fixed_sent: today }).eq("id", s.id); }
+      }
+      return json({ monthly: sent, todo: todoSent, fixed: fixedSent, skipped, total: subs?.length || 0 });
     }
 
     const { couple_id, editor, old, new: fresh } = reqBody || {};
@@ -346,8 +428,18 @@ Deno.serve(async (req) => {
         ? `${sa.name(sa.debtor)} ha superato la soglia scelta: conviene registrare un rimborso a ${sa.name(sa.creditor)}.`
         : `${sa.name(sa.debtor)} deve ${fmt(sa.amount)} a ${sa.name(sa.creditor)} (soglia ${fmt(sa.T)}).`, tag: "noidue-soglia", url: "./" });
     }
+    // v1.51.0 — F6: budget di coppia superato: avviso a tutti e due (si può spegnere per telefono: budget_alert)
+    const ba = budgetAlerts(old, fresh);
+    if (ba.length) {
+      const { data: all } = await admin.from("push_subscriptions").select("*").eq("app", APP).eq("couple_id", couple_id).eq("enabled", true);
+      for (const s of all || []) {
+        // solo se c'è la colonna (notifiche_1.51.sql eseguito: nell'app compare l'interruttore) e l'avviso è acceso
+        if (!("budget_alert" in s) || s.budget_alert === false) continue;
+        for (const a of ba.slice(0, 3)) await send(s, budgetPayload(a, !!s.show_amounts));
+      }
+    }
     const msg = buildMessage(old, fresh);
-    if (!msg) return json({ sent: 0, reason: "nessuna aggiunta/rimozione", alert: !!sa });
+    if (!msg) return json({ sent: 0, reason: "nessuna aggiunta/rimozione", alert: !!sa, budget: ba.length });
     const who = editor === "a" || editor === "b" ? (fresh?.couple?.[editor]?.name || "Il tuo partner") : "Il tuo partner";
     const tot = msg.addedCount + msg.removedCount + (msg.doneCount || 0);
     const payload = { title: `👤 ${who} · ${tot} ${tot === 1 ? "modifica" : "modifiche"}`, body: msg.lines.slice(0, 5).join("\n"), tag: "noidue-sync", url: "./" };

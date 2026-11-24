@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Noi Due — Spese di coppia</title>
-<meta name="app-version" content="1.51.0">
+<meta name="app-version" content="1.52.0">
 <meta name="description" content="Spese di coppia: chi ha pagato, chi deve a chi, budget e statistiche.">
 
 <!-- PWA / iOS home screen -->
-<link rel="manifest" href="manifest.json?v=1.51.0">
+<link rel="manifest" href="manifest.json?v=1.52.0">
 <meta name="theme-color" content="#12181F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,7 +16,7 @@
 <!-- iPhone: icona nella cartella principale, senza ?v=, con la dimensione dichiarata (la legge anche Safari più vecchio). -->
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon-precomposed.png">
-<link rel="icon" href="icons/icon-192.png?v=1.51.0">
+<link rel="icon" href="icons/icon-192.png?v=1.52.0">
 
 <!-- v1.50.0 — Prima di disegnare la pagina: tema salvato (niente lampo chiaro col tema scuro) e copertura del
      Face ID (niente dati visibili prima della schermata di blocco). suite.js e app.js sono in fondo alla pagina. -->
@@ -26,10 +26,10 @@ var t=m==="system"?(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)"
 r.setAttribute("data-theme",t);var c=document.querySelector('meta[name="theme-color"]');if(c)c.setAttribute("content",t==="dark"?"#12181F":"#F1F2ED");
 var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r.classList.add("suite-locked");}catch(e){}})();
 </script>
-<link rel="stylesheet" href="style.css?v=1.51.0">
-<link rel="stylesheet" href="suite-ui.css?v=1.51.0">
+<link rel="stylesheet" href="style.css?v=1.52.0">
+<link rel="stylesheet" href="suite-ui.css?v=1.52.0">
 <!-- Token grafici condivisi dalle 4 app: va caricato per ultimo. -->
-<link rel="stylesheet" href="suite-tokens.css?v=1.51.0">
+<link rel="stylesheet" href="suite-tokens.css?v=1.52.0">
 
 </head>
 <body>
@@ -168,10 +168,18 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
     <!-- ===== LISTE ===== -->
     <section class="view" id="view-liste" data-view="liste">
       <h1 class="view-title">Liste</h1>
+      <!-- v1.52.0 — Dieta e ricette -->
+      <button type="button" class="dt-entry" id="openDietaBtn"><span class="dt-entry-em" aria-hidden="true">🥗</span><span class="dt-entry-txt"><b>Dieta e ricette</b><small>Menu della settimana, ricette e spesa</small></span><i aria-hidden="true">›</i></button>
       <div class="section-block">
         <div class="section-head"><h2>Le vostre liste <button type="button" class="nd-info" data-nd-info="liste" aria-label="Come funzionano le liste">i</button></h2><span class="lv-actions"><button type="button" class="pill-btn mini-btn" id="listsTrashBtn" aria-label="Cestino di tutte le liste">🗑</button><button type="button" class="pill-btn mini-btn" id="addListBtn">＋ Nuova lista</button></span></div>
         <div id="coupleLists" class="lv-grid"></div>
       </div>
+    </section>
+
+    <!-- ===== DIETA E RICETTE (v1.52.0, sotto-pagina di Liste) ===== -->
+    <section class="view" id="view-dieta" data-view="dieta">
+      <div class="dt-top"><button type="button" class="nav-back-btn" data-nav-back aria-label="Torna alle Liste"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><h1 class="dt-title">Dieta e ricette</h1></div>
+      <div id="dietaBox"></div>
     </section>
 
     <!-- ===== TRANSAZIONI (lista completa) ===== -->
@@ -576,6 +584,15 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
   </div>
 </template>
 
+<template id="tpl-recipe">
+  <div class="sheet" id="sheetRecipe">
+    <div class="sheet-handle"></div>
+    <div class="sheet-head"><h3 id="recipeTitle">Ricetta</h3></div>
+    <div id="recipeBody"></div>
+    <button type="button" class="pill-btn dt-recipe-shop" id="recipeShopBtn">🛒 Metti gli ingredienti in Spesa</button>
+  </div>
+</template>
+
 <template id="tpl-list-paste">
   <div class="sheet" id="sheetListPaste">
     <div class="sheet-handle"></div>
@@ -886,7 +903,7 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
   </div>
 </template>
 
-<script src="suite.js?v=1.51.0"></script>
-<script src="app.js?v=1.51.0"></script>
+<script src="suite.js?v=1.52.0"></script>
+<script src="app.js?v=1.52.0"></script>
 </body>
 </html>

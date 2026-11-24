@@ -24,6 +24,119 @@ const EMOJIS = ["🛒","🚗","💡","🏠","💊","🎬","👕","✈️","📚"
 /* ---------------- Utilities ---------------- */
 function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,8); }
 function pad2(n){ return String(n).padStart(2,"0"); }
+
+/* ---------------- v1.52.0 — DIETA E RICETTE (Liste › 🥗 Dieta e ricette) ----------------
+   Menu di una settimana per due persone sedentarie che vogliono mantenere il peso (stima Mifflin-St Jeor × 1,2:
+   circa 2.200 kcal per la persona A, circa 1.450 per la persona B). Niente legumi, broccoli, cime di rapa, radicchio.
+   Le ricette hanno le dosi per ciascuno e il nome del prodotto come va in lista ("spesa"): dal menu si mettono in lista
+   Spesa i prodotti che mancano. Il contenuto è fisso (non viaggia nei dati); si cambia qui. */
+const DIETA={
+  kcal:{a:2200,b:1450},
+  note:"Stima per vita sedentaria, per mantenere il peso. Niente legumi, broccoli, cime di rapa e radicchio. Quando inizierete la palestra le dosi salgono.",
+  ricette:[
+    {id:"col-yogurt",nome:"Yogurt greco, avena e frutta",emoji:"🥣",pasto:"colazione",tempo:"3 min",
+      ing:[["Yogurt greco bianco","170 g","150 g","Yogurt greco bianco 170 g"],["Fiocchi d'avena","40 g","30 g","Fiocchi d'avena 500 g"],["Frutta di stagione (mela, banana o kiwi)","1","1",""],["Caffè","1 tazzina","1 tazzina","Caffè 250 g"]],
+      passi:["Versa lo yogurt in una ciotola.","Aggiungi l'avena e la frutta a pezzi.","Se vuoi più dolce, un cucchiaino di marmellata."]},
+    {id:"col-latte",nome:"Latte e fette biscottate",emoji:"☕",pasto:"colazione",tempo:"3 min",
+      ing:[["Latte parzialmente scremato","200 ml","150 ml","Latte parzialmente scremato 1 l"],["Fette biscottate","5","3","Fette biscottate"],["Marmellata","2 cucchiaini","1 cucchiaino","Marmellata"],["Caffè","1 tazzina","1 tazzina","Caffè 250 g"]],
+      passi:["Scalda il latte con il caffè.","Fette biscottate con un velo di marmellata."]},
+    {id:"pasta-tonno",nome:"Pasta al tonno e pomodorini",emoji:"🍝",pasto:"pranzo",tempo:"15 min",
+      ing:[["Pasta di semola","100 g","70 g","Pasta di semola 500 g"],["Tonno al naturale","1 scatoletta (80 g)","1 scatoletta (80 g)","Tonno al naturale 80 g"],["Pomodori","150 g","120 g","Pomodori 1 kg"],["Aglio","½ spicchio","½ spicchio","Aglio"],["Olio extravergine","1 cucchiaio","1 cucchiaino","Olio extravergine di oliva 1 l"]],
+      passi:["Metti a bollire l'acqua salata e cuoci la pasta.","In padella scalda l'olio con l'aglio, aggiungi i pomodori a pezzi e cuoci 5 minuti.","Spegni, togli l'aglio e aggiungi il tonno sgocciolato.","Scola la pasta al dente e saltala nel sugo. Contorno: insalata o carote crude."]},
+    {id:"pasta-ragu",nome:"Pasta al ragù magro",emoji:"🍝",pasto:"pranzo",tempo:"30 min",
+      ing:[["Pasta di semola","100 g","70 g","Pasta di semola 500 g"],["Macinato magro di manzo","100 g","70 g","Macinato magro di manzo 300 g"],["Passata di pomodoro","150 g","120 g","Passata di pomodoro 700 g"],["Cipolla e carota","¼ + ¼","¼ + ¼","Cipolle 1 kg"],["Parmigiano grattugiato","10 g","10 g","Parmigiano grattugiato 100 g"],["Olio extravergine","1 cucchiaino","1 cucchiaino","Olio extravergine di oliva 1 l"]],
+      passi:["Trita cipolla e carota e falle appassire con l'olio.","Aggiungi il macinato e rosolalo a fuoco vivo.","Versa la passata, sala e cuoci 20 minuti a fuoco basso.","Condisci la pasta e aggiungi il parmigiano. Il ragù avanzato si congela."]},
+    {id:"pasta-pomo-mozza",nome:"Pasta pomodoro e mozzarella",emoji:"🍅",pasto:"pranzo",tempo:"20 min",
+      ing:[["Pasta di semola","100 g","70 g","Pasta di semola 500 g"],["Passata di pomodoro","150 g","120 g","Passata di pomodoro 700 g"],["Mozzarella","60 g","45 g","Mozzarella 125 g"],["Basilico","qualche foglia","qualche foglia",""],["Olio extravergine","1 cucchiaio","1 cucchiaino","Olio extravergine di oliva 1 l"]],
+      passi:["Cuoci la passata 10 minuti con un filo d'olio, sale e basilico.","Scola la pasta, condiscila e aggiungi la mozzarella a cubetti a fuoco spento."]},
+    {id:"pasta-zucchine-cotto",nome:"Pasta zucchine e prosciutto cotto",emoji:"🥒",pasto:"pranzo",tempo:"20 min",
+      ing:[["Pasta di semola","100 g","70 g","Pasta di semola 500 g"],["Zucchine","200 g","150 g","Zucchine 1,5 kg"],["Prosciutto cotto","50 g","40 g","Prosciutto cotto 300 g"],["Cipolla","¼","¼","Cipolle 1 kg"],["Parmigiano grattugiato","10 g","10 g","Parmigiano grattugiato 100 g"],["Olio extravergine","1 cucchiaio","1 cucchiaino","Olio extravergine di oliva 1 l"]],
+      passi:["Appassisci la cipolla con l'olio, aggiungi le zucchine a rondelle e cuoci 10 minuti.","Unisci il prosciutto cotto a listarelle per un minuto.","Condisci la pasta e aggiungi il parmigiano."]},
+    {id:"riso-pollo",nome:"Riso con pollo e verdure",emoji:"🍚",pasto:"pranzo",tempo:"25 min",
+      ing:[["Riso","90 g","65 g","Riso 1 kg"],["Petto di pollo","100 g","70 g","Petto di pollo 900 g"],["Zucchine e carote","150 g","120 g","Carote 1 kg"],["Olio extravergine","1 cucchiaio","1 cucchiaino","Olio extravergine di oliva 1 l"],["Spezie (curcuma o paprika)","1 pizzico","1 pizzico","Spezie"]],
+      passi:["Cuoci il riso in acqua salata.","Taglia il pollo a cubetti e rosolalo in padella con l'olio.","Aggiungi le verdure a pezzetti e cuoci 8–10 minuti con le spezie.","Mescola con il riso scolato. Si può preparare la sera prima."]},
+    {id:"pollo-limone",nome:"Pollo al limone e insalata",emoji:"🍋",pasto:"cena",tempo:"15 min",
+      ing:[["Petto di pollo","170 g","110 g","Petto di pollo 900 g"],["Limone","½","½",""],["Insalata in busta","½ busta","½ busta","Insalata in busta"],["Pane integrale","80 g","50 g","Pane integrale 800 g"],["Olio extravergine","1 cucchiaio","1 cucchiaino","Olio extravergine di oliva 1 l"]],
+      passi:["Cuoci il pollo in padella antiaderente 4–5 minuti per lato.","Sfuma con il succo di limone.","Servi con l'insalata condita con olio e sale e il pane."]},
+    {id:"salmone-finocchi",nome:"Salmone al forno con finocchi",emoji:"🐟",pasto:"cena",tempo:"25 min",
+      ing:[["Salmone","170 g","120 g","Salmone 300 g"],["Finocchi","250 g","200 g","Finocchi 1 kg"],["Pane integrale","80 g","50 g","Pane integrale 800 g"],["Olio extravergine","1 cucchiaio","1 cucchiaino","Olio extravergine di oliva 1 l"]],
+      passi:["Forno a 200 °C. Finocchi a spicchi in teglia con olio e sale per 10 minuti.","Aggiungi il salmone e cuoci altri 12 minuti.","Servi con il pane."]},
+    {id:"frittata-zucchine",nome:"Frittata di zucchine",emoji:"🍳",pasto:"cena",tempo:"20 min",
+      ing:[["Uova","3","2","Uova"],["Zucchine","200 g","150 g","Zucchine 1,5 kg"],["Parmigiano grattugiato","10 g","10 g","Parmigiano grattugiato 100 g"],["Pane integrale","80 g","50 g","Pane integrale 800 g"],["Olio extravergine","1 cucchiaino","1 cucchiaino","Olio extravergine di oliva 1 l"]],
+      passi:["Cuoci le zucchine a rondelle in padella con l'olio.","Sbatti le uova con parmigiano e sale e versale sulle zucchine.","Cuoci a fuoco basso con il coperchio, poi gira con un piatto. Pomodori in insalata come contorno."]},
+    {id:"merluzzo-spinaci",nome:"Merluzzo in padella con spinaci",emoji:"🐟",pasto:"cena",tempo:"20 min",
+      ing:[["Merluzzo surgelato","230 g","170 g","Merluzzo surgelato 400 g"],["Spinaci surgelati","250 g","200 g","Spinaci surgelati 1 kg"],["Pomodori","100 g","80 g","Pomodori 1 kg"],["Pane integrale","80 g","50 g","Pane integrale 800 g"],["Olio extravergine","1 cucchiaio","1 cucchiaino","Olio extravergine di oliva 1 l"]],
+      passi:["Cuoci gli spinaci in padella con un filo d'olio e sale.","Nella stessa padella cuoci il merluzzo con i pomodorini 6–8 minuti per lato.","Servi con il pane."]},
+    {id:"pollo-zucca",nome:"Pollo alla piastra con zucca al forno",emoji:"🎃",pasto:"cena",tempo:"35 min",
+      ing:[["Petto di pollo","170 g","110 g","Petto di pollo 900 g"],["Zucca","250 g","200 g","Zucca 1 kg"],["Pane integrale","80 g","50 g","Pane integrale 800 g"],["Olio extravergine","1 cucchiaio","1 cucchiaino","Olio extravergine di oliva 1 l"],["Spezie (rosmarino)","1 pizzico","1 pizzico","Spezie"]],
+      passi:["Forno a 200 °C: zucca a cubetti con olio, sale e rosmarino per 25 minuti.","Cuoci il pollo sulla piastra 4–5 minuti per lato.","Servi con il pane."]},
+    {id:"mozza-cotto",nome:"Mozzarella, cotto e verdure grigliate",emoji:"🧀",pasto:"cena",tempo:"10 min",
+      ing:[["Mozzarella","125 g","100 g","Mozzarella 125 g"],["Prosciutto cotto","60 g","40 g","Prosciutto cotto 300 g"],["Verdure grigliate surgelate","200 g","150 g","Verdure grigliate surgelate 750 g"],["Pane integrale","80 g","50 g","Pane integrale 800 g"],["Olio extravergine","1 cucchiaino","1 cucchiaino","Olio extravergine di oliva 1 l"]],
+      passi:["Scalda le verdure grigliate in padella o al microonde.","Servi con mozzarella, prosciutto cotto e pane."]},
+    {id:"pizza",nome:"Pizza o cena fuori",emoji:"🍕",pasto:"cena",tempo:"",
+      ing:[],passi:["Una sera libera a settimana: va bene una pizza. Il giorno dopo si torna al menu."]}
+  ],
+  // Lunedì … domenica: [colazione, pranzo, cena]
+  settimana:[["col-yogurt","pasta-tonno","pollo-limone"],["col-latte","riso-pollo","salmone-finocchi"],["col-yogurt","pasta-zucchine-cotto","frittata-zucchine"],["col-latte","pasta-tonno","merluzzo-spinaci"],["col-yogurt","pasta-ragu","pollo-zucca"],["col-latte","riso-pollo","pizza"],["col-yogurt","pasta-pomo-mozza","mozza-cotto"]],
+  spuntini:{a:"Metà mattina: 1 frutto + 20 g di frutta secca · Pomeriggio: 1 frutto o 1 yogurt",b:"Metà mattina: 1 frutto + 15 g di frutta secca · Pomeriggio: 1 frutto"},
+  // La spesa di una settimana per questo menu (quantità per due persone)
+  spesaSettimana:["2 Pasta di semola 500 g","Pane integrale 800 g","8 Yogurt greco bianco 170 g","Latte parzialmente scremato 1 l","10 Uova","Petto di pollo 900 g","Salmone 300 g","Merluzzo surgelato 400 g","Macinato magro di manzo 300 g","6 Tonno al naturale 80 g","Prosciutto cotto 300 g","3 Mozzarella 125 g","2 Passata di pomodoro 700 g","Mele 1,5 kg","Banane 1 kg","Arance o clementine 2 kg","Kiwi 500 g","2 Insalata in busta","Zucchine 1,5 kg","Pomodori 1 kg","Carote 1 kg","Zucca 1 kg","Finocchi 1 kg","Spinaci surgelati 1 kg","Verdure grigliate surgelate 750 g"]
+};
+const DIETA_GIORNI=["Lunedì","Martedì","Mercoledì","Giovedì","Venerdì","Sabato","Domenica"];
+const DIETA_PASTI=[["colazione","☀️ Colazione"],["pranzo","🍽️ Pranzo"],["cena","🌙 Cena"]];
+let dietaTab=(()=>{ try{ return localStorage.getItem("noidue_dieta_tab")==="ricette"?"ricette":"settimana"; }catch(e){ return "settimana"; } })();
+let dietaDay=(new Date().getDay()+6)%7;
+function fmtInt(n){ return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g,"."); }
+function dietaRecipe(id){ return DIETA.ricette.find(r=>r.id===id)||null; }
+function shoppingListForDiet(){ return state.lists.find(l=>listKind(l)==="shopping")||null; }
+/* Mette in lista Spesa le righe che mancano (stesso nome, senza contare la quantità). Ritorna quante ne ha aggiunte. */
+function dietaAddToShopping(lines){
+  const l=shoppingListForDiet();
+  if(!l){ showToast("Crea prima una lista 🛒 Spesa in Liste"); return -1; }
+  const have=new Set(l.items.map(i=>normName(parseQty(i.text).text)));
+  let n=0;
+  lines.filter(Boolean).forEach(line=>{ const k=normName(parseQty(line).text); if(!k||have.has(k)) return; have.add(k); l.items.push(newListItem(line)); n++; });
+  if(n){ persist(); renderCoupleLists(); if(listDetailRefresh) listDetailRefresh(); }
+  return n;
+}
+function dietaAddedToast(n,where){ if(n<0) return; showToast(n?`🛒 ${n} ${n===1?"prodotto aggiunto":"prodotti aggiunti"} a ${where}`:"Era già tutto in lista"); }
+function renderDieta(){
+  const box=document.getElementById("dietaBox"); if(!box) return;
+  const A=personName("a"), B=personName("b"), ca=safeColor(personColor("a")), cb=safeColor(personColor("b"));
+  const head=`<div class="dt-card dt-head"><div class="dt-kcal"><span style="--pc:${ca}"><b>${escapeHtml(A)}</b> ~${fmtInt(DIETA.kcal.a)} kcal</span><span style="--pc:${cb}"><b>${escapeHtml(B)}</b> ~${fmtInt(DIETA.kcal.b)} kcal</span></div><p>${escapeHtml(DIETA.note)}</p>
+    <button type="button" class="pill-btn dt-shopweek" id="dietaShopWeek">🛒 Metti in lista la spesa della settimana</button></div>
+    <div class="type-toggle dt-tabs"><button type="button" class="type-opt${dietaTab==="settimana"?" active":""}" data-dt-tab="settimana">📅 Settimana</button><button type="button" class="type-opt${dietaTab==="ricette"?" active":""}" data-dt-tab="ricette">📖 Ricette</button></div>`;
+  let body="";
+  if(dietaTab==="settimana"){
+    const day=DIETA.settimana[dietaDay];
+    body=`<div class="dt-days" role="tablist">${DIETA_GIORNI.map((g,i)=>`<button type="button" class="dt-day${i===dietaDay?" on":""}" data-dt-day="${i}" aria-pressed="${i===dietaDay}">${g.slice(0,3)}</button>`).join("")}</div>
+      <div class="dt-card"><p class="dt-dayname">${DIETA_GIORNI[dietaDay]}</p>
+      ${DIETA_PASTI.map(([k,lbl],i)=>{ const r=dietaRecipe(day[i]); if(!r) return ""; return `<button type="button" class="dt-meal" data-dt-rec="${r.id}"><small>${lbl}</small><span class="dt-meal-name">${r.emoji} ${escapeHtml(r.nome)}</span>${r.tempo?`<small class="dt-time">${escapeHtml(r.tempo)}</small>`:""}<i aria-hidden="true">›</i></button>`; }).join("")}
+      <div class="dt-snack"><small>🍎 Spuntini</small><p><b style="color:${ca}">${escapeHtml(A)}</b> ${escapeHtml(DIETA.spuntini.a)}</p><p><b style="color:${cb}">${escapeHtml(B)}</b> ${escapeHtml(DIETA.spuntini.b)}</p></div></div>`;
+  } else {
+    body=DIETA_PASTI.map(([k,lbl])=>{ const rs=DIETA.ricette.filter(r=>r.pasto===k&&r.ing.length); return `<p class="list-aisle dt-sec">${lbl} · ${rs.length}</p><div class="dt-card dt-list">${rs.map(r=>`<button type="button" class="dt-meal" data-dt-rec="${r.id}"><span class="dt-meal-name">${r.emoji} ${escapeHtml(r.nome)}</span>${r.tempo?`<small class="dt-time">${escapeHtml(r.tempo)}</small>`:""}<i aria-hidden="true">›</i></button>`).join("")}</div>`; }).join("");
+  }
+  box.innerHTML=head+body;
+  box.querySelectorAll("[data-dt-tab]").forEach(b=>b.addEventListener("click",()=>{ dietaTab=b.dataset.dtTab; try{ localStorage.setItem("noidue_dieta_tab",dietaTab); }catch(e){} renderDieta(); }));
+  box.querySelectorAll("[data-dt-day]").forEach(b=>b.addEventListener("click",()=>{ dietaDay=Number(b.dataset.dtDay); renderDieta(); }));
+  box.querySelectorAll("[data-dt-rec]").forEach(b=>b.addEventListener("click",()=>openRecipe(b.dataset.dtRec)));
+  box.querySelector("#dietaShopWeek").addEventListener("click",()=>dietaAddedToast(dietaAddToShopping(DIETA.spesaSettimana),"Spesa"));
+}
+function openRecipe(id){
+  const r=dietaRecipe(id); if(!r) return;
+  openSheet("tpl-recipe",(node,close)=>{
+    const A=personName("a"), B=personName("b");
+    node.querySelector("#recipeTitle").textContent=`${r.emoji} ${r.nome}`;
+    const lines=r.ing.map(x=>x[3]).filter(Boolean);
+    node.querySelector("#recipeBody").innerHTML=(r.tempo?`<p class="dt-time-line">⏱ ${escapeHtml(r.tempo)} · dosi per ciascuno</p>`:"")
+      +(r.ing.length?`<table class="dt-ing"><thead><tr><th>Ingrediente</th><th style="color:${safeColor(personColor("a"))}">${escapeHtml(A)}</th><th style="color:${safeColor(personColor("b"))}">${escapeHtml(B)}</th></tr></thead><tbody>${r.ing.map(x=>`<tr><td>${escapeHtml(x[0])}</td><td>${escapeHtml(x[1])}</td><td>${escapeHtml(x[2])}</td></tr>`).join("")}</tbody></table>`:"")
+      +`<ol class="dt-steps">${r.passi.map(p=>`<li>${escapeHtml(p)}</li>`).join("")}</ol>`;
+    const btn=node.querySelector("#recipeShopBtn");
+    btn.hidden=!lines.length;
+    btn.addEventListener("click",()=>{ const n=dietaAddToShopping(lines); dietaAddedToast(n,"Spesa"); if(n>=0) close(); });
+  });
+}
+
 function todayISO(){ const d=new Date(); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; }
 /* Formato importi unico della suite (suite.js): 1.234,56 € */
 function fmt(n){
@@ -409,7 +522,7 @@ function sanitizeCouple(data){
     items:(Array.isArray(l.items)?l.items:[]).filter(i=>i&&i.id).map(i=>({id:String(i.id).slice(0,120),text:String(i.text||"").slice(0,120),price:Number.isFinite(Number(i.price))&&Number(i.price)>0?Math.round(Number(i.price)*100)/100:null,done:!!i.done,
       code:String(i.code||"").replace(/[^0-9A-Za-z-]/g,"").slice(0,32),image:/^https:\/\//.test(String(i.image||""))?String(i.image).slice(0,500):"",url:/^https:\/\//.test(String(i.url||""))?String(i.url).slice(0,500):"",
       photo:/^data:image\/(jpeg|png|webp);base64,/.test(String(i.photo||""))&&String(i.photo).length<300000?String(i.photo):/^idb:[\w-]{1,120}$/.test(String(i.photo||""))?String(i.photo):"",
-      qty:Math.min(99,Math.max(1,Math.round(Number(i.qty)||1))),aisle:typeof i.aisle==="string"?i.aisle.slice(0,20):"",forWhom:["a","b"].includes(i.forWhom)?i.forWhom:"both",addedBy:["a","b"].includes(i.addedBy)?i.addedBy:"",via:typeof i.via==="string"?i.via.slice(0,20):"",counted:/^\d{4}-\d{2}-\d{2}$/.test(String(i.counted||""))?String(i.counted):"",boughtAt:/^\d{4}-\d{2}-\d{2}T[\d:.]+Z?$/.test(String(i.boughtAt||""))?String(i.boughtAt):"",due:/^\d{4}-\d{2}-\d{2}$/.test(String(i.due||""))?String(i.due):"",doneBy:["a","b"].includes(i.doneBy)?i.doneBy:"",repeat:["daily","weekly","biweekly","monthly"].includes(i.repeat)?i.repeat:"",lastDone:/^\d{4}-\d{2}-\d{2}T/.test(String(i.lastDone||""))?String(i.lastDone).slice(0,30):"",lastDoneBy:["a","b"].includes(i.lastDoneBy)?i.lastDoneBy:"",prio:i.prio==="high"?"high":""})),
+      always:!!i.always,qty:Math.min(99,Math.max(1,Math.round(Number(i.qty)||1))),aisle:typeof i.aisle==="string"?i.aisle.slice(0,20):"",forWhom:["a","b"].includes(i.forWhom)?i.forWhom:"both",addedBy:["a","b"].includes(i.addedBy)?i.addedBy:"",via:typeof i.via==="string"?i.via.slice(0,20):"",counted:/^\d{4}-\d{2}-\d{2}$/.test(String(i.counted||""))?String(i.counted):"",boughtAt:/^\d{4}-\d{2}-\d{2}T[\d:.]+Z?$/.test(String(i.boughtAt||""))?String(i.boughtAt):"",due:/^\d{4}-\d{2}-\d{2}$/.test(String(i.due||""))?String(i.due):"",doneBy:["a","b"].includes(i.doneBy)?i.doneBy:"",repeat:["daily","weekly","biweekly","monthly"].includes(i.repeat)?i.repeat:"",lastDone:/^\d{4}-\d{2}-\d{2}T/.test(String(i.lastDone||""))?String(i.lastDone).slice(0,30):"",lastDoneBy:["a","b"].includes(i.lastDoneBy)?i.lastDoneBy:"",prio:i.prio==="high"?"high":""})),
     sortMode:l.sortMode==="manual"?"manual":"aisle",
     kind:["shopping","list","todo"].includes(l.kind)?l.kind:((typeof l.restockOnExit==="boolean"?l.restockOnExit:/spesa|supermercat/i.test(String(l.name||"")))?"shopping":"list"),
     doneLog:(Array.isArray(l.doneLog)?l.doneLog:[]).filter(x=>x&&x.id&&x.text&&/^\d{4}-\d{2}-\d{2}T/.test(String(x.at||""))).map(x=>({id:String(x.id).slice(0,120),itemId:String(x.itemId||"").slice(0,120),text:String(x.text).slice(0,120),at:String(x.at).slice(0,30),by:["a","b"].includes(x.by)?x.by:""})).sort((a,b)=>a.at.localeCompare(b.at)).slice(-LOG_MAX),
@@ -1602,6 +1715,7 @@ function renderAll(){
   renderStats();
   renderCategories();
   renderBackupStatus();
+  if(activeView==="dieta") renderDieta(); // v1.52.0
 }
 function renderBackupStatus(){
   const backup=document.getElementById("backupStatus");
@@ -1672,7 +1786,7 @@ function switchView(view,{animate=false,direction=0,nav=null,restore=null}={}){
     v.classList.remove("view-swipe-next","view-swipe-prev");
     v.classList.toggle("active", v.dataset.view===view);
   });
-  document.querySelectorAll(".tab").forEach(t=> t.classList.toggle("active", t.dataset.view===((view==="planned"||view==="transactions")?"home":view==="rpall"?"recurring":view)));
+  document.querySelectorAll(".tab").forEach(t=> t.classList.toggle("active", t.dataset.view===((view==="planned"||view==="transactions")?"home":view==="rpall"?"recurring":view==="dieta"?"liste":view)));
   updateMonthNavVisibility();
   renderAll();
   const active=document.querySelector(`.view[data-view="${view}"]`);
@@ -1695,7 +1809,7 @@ function switchView(view,{animate=false,direction=0,nav=null,restore=null}={}){
    "Vedi tutti" apre una sotto-pagina; si torna alla sezione da cui è stata
    aperta con il pulsante ‹, con uno swipe verso destra o con il tasto
    Indietro di Android. Periodo e posizione di scorrimento vengono ripristinati. */
-const SUBVIEW_PARENT={transactions:"home"};
+const SUBVIEW_PARENT={transactions:"home",dieta:"liste"}; /* v1.52.0 — Dieta e ricette */
 var subNav=null, ignoreNextPop=false;
 try{if("scrollRestoration" in history) history.scrollRestoration="manual";}catch(e){}
 function isSubView(v){return Object.prototype.hasOwnProperty.call(SUBVIEW_PARENT,v);}
@@ -1730,6 +1844,7 @@ window.addEventListener("popstate",()=>{
   if(subNav || isSubView(activeView)) performBack();
 });
 document.querySelectorAll("[data-nav-back]").forEach(b=>b.addEventListener("click",goBack));
+document.getElementById("openDietaBtn")?.addEventListener("click",()=>openSubView("dieta")); // v1.52.0
 document.querySelectorAll(".tab").forEach(tab=>{
   tab.addEventListener("click", ()=> switchView(tab.dataset.view));
 });
@@ -2930,6 +3045,17 @@ function openListDetail(listId){
     let lastAddedId=null;
     // v1.48.0 — Lista To-do: niente prezzi, reparti, foto e acquisti; contano chi lo fa e la scadenza.
     const TD=isTodoList(list()); node.classList.toggle("is-todo",TD);
+    /* v1.52.0 — Lista Spesa divisa in "Da acquistare" e "Acquistati sempre" (it.always). Tieni premuto un prodotto per
+       spostarlo da una parte all'altra; gli acquistati sempre sono anche la "lista base". */
+    const SHOP=!TD&&listKind(list())==="shopping";
+    function toggleAlways(it){
+      const l=list(); if(!l) return;
+      it.always=!it.always;
+      const k=normName(parseQty(it.text).text); l.template=(l.template||[]).filter(t=>normName(parseQty(t).text)!==k);
+      if(it.always) l.template.push(it.qty>1?`${it.qty} ${it.text}`:it.text);
+      save();
+      showToast(it.always?`🔁 “${it.text}” negli acquistati sempre`:`🛒 “${it.text}” in da acquistare`);
+    }
     // v1.49.0 — filtro per persona (to-do), modalità negozio, suggerimento dei gesti solo le prime volte.
     let shopOn=false, shopLock=null;
     let tdWho=(()=>{ try{ return localStorage.getItem("noidue_todo_who")||"all"; }catch(e){ return "all"; } })();
@@ -3001,7 +3127,7 @@ function openListDetail(listId){
       let sx=0,sy=0,dx=0,base=0,moved=false,swiping=false,suppress=false,pressTimer=null;
       row.addEventListener("touchstart",e=>{ e.stopPropagation(); if(openSwipeRow&&openSwipeRow!==wrap) openSwipeRow._close();
         const t=e.touches[0]; sx=t.clientX; sy=t.clientY; dx=0; moved=false; swiping=false; base=wrap.classList.contains("open")?OPEN:0;
-        pressTimer=setTimeout(()=>{ if(!moved&&!base){ suppress=true; if(navigator.vibrate) navigator.vibrate(15); openListItem(listId,it.id); } },500); },{passive:true});
+        pressTimer=setTimeout(()=>{ if(!moved&&!base){ suppress=true; if(navigator.vibrate) navigator.vibrate(15); if(SHOP) toggleAlways(it); else openListItem(listId,it.id); } },500); },{passive:true}); // v1.52.0 — nella Spesa: acquistati sempre
       row.addEventListener("touchmove",e=>{ const t=e.touches[0]; dx=t.clientX-sx; if(swiping||Math.abs(dx)>14) e.stopPropagation(); const dy=t.clientY-sy;
         if(Math.abs(dx)>8||Math.abs(dy)>8){ moved=true; clearTimeout(pressTimer); }
         if(!swiping && Math.abs(dx)>14 && Math.abs(dx)>Math.abs(dy)*1.3) swiping=true;
@@ -3046,6 +3172,23 @@ function openListDetail(listId){
         heads.forEach(([key,label,color])=>{ const its=sorted.filter(i=>bucket(i)===key); if(!its.length) return;
           if(anyDue){ const h=document.createElement("p"); h.className="list-aisle td-head"; h.textContent=`${label} · ${its.length}`; h.style.setProperty("--ac",color); todoBox.appendChild(h); }
           its.forEach(it=>todoBox.appendChild(itemRow(it))); });
+      } else if(SHOP){
+        // v1.52.0 — Da acquistare (urgenti in cima, poi i reparti) e Acquistati sempre (per reparto)
+        const order=aisleKeys(), aisleOfItem=i=>{ const k=i.aisle||guessAisle(i.text); return order.includes(k)?k:"altro"; };
+        const byAisle=its=>{ if(l.sortMode==="manual"){ its.forEach(it=>todoBox.appendChild(itemRow(it))); return; }
+          order.forEach(key=>{ const g=its.filter(i=>aisleOfItem(i)===key); if(!g.length) return;
+            const a=aisleInfo(key), h=document.createElement("p"); h.className="list-aisle"; h.textContent=`${a.emoji} ${a.name}`; h.style.setProperty("--ac",aisleColor(a.key));
+            todoBox.appendChild(h); g.forEach(it=>todoBox.appendChild(itemRow(it))); }); };
+        const sec=(txt,n,cls)=>{ const h=document.createElement("div"); h.className="list-section "+cls; h.innerHTML=`<b>${txt}</b><span>${n}</span>`; todoBox.appendChild(h); };
+        const once=todo.filter(i=>!i.always), always=todo.filter(i=>i.always);
+        sec("🛒 Da acquistare",once.length,"ls-once");
+        if(once.length){ const urg=once.filter(i=>i.prio==="high");
+          if(urg.length){ const h=document.createElement("p"); h.className="list-aisle"; h.textContent=`🔥 Urgenti · ${urg.length}`; h.style.setProperty("--ac","var(--rust)"); todoBox.appendChild(h); urg.forEach(it=>todoBox.appendChild(itemRow(it))); }
+          byAisle(once.filter(i=>i.prio!=="high")); }
+        else { const p=document.createElement("p"); p.className="list-section-empty"; p.textContent="Niente di extra da comprare."; todoBox.appendChild(p); }
+        sec("🔁 Acquistati sempre",always.length,"ls-always");
+        if(always.length) byAisle(always);
+        else { const p=document.createElement("p"); p.className="list-section-empty"; p.textContent="Tieni premuto un prodotto per metterlo qui: è quello che comprate ogni volta."; todoBox.appendChild(p); }
       } else if(!TD&&l.sortMode!=="manual"){
         // v1.49.0 — gli urgenti in cima, poi i reparti.
         const urg=todo.filter(i=>i.prio==="high");
@@ -3090,6 +3233,7 @@ function openListDetail(listId){
       node.querySelector("#listClearDone").textContent=fixed?"↩︎ Rimetti":"Togli";
       node.querySelector("#listSortBtn").textContent=l.sortMode==="manual"?"🗂️ Per reparto":"↕︎ In ordine";
       const baseBtn=node.querySelector("#listBaseBtn"); baseBtn.hidden=!(l.template&&l.template.length);
+      if(SHOP) node.querySelector("#listGestureHint").textContent="Tocca il pallino: acquistato · tieni premuto: acquistati sempre ↔ da acquistare · scorri a sinistra: ✎ ☆ 🗑";
       if(TD){
         node.querySelector("#listEmpty").textContent="Niente da fare. Scrivi qui sopra la prima cosa.";
         node.querySelector("#listGestureHint").textContent="Tocca il pallino: fatto · tocca il testo: dettagli · tieni premuto: modifica · scorri a sinistra: ✎ 🗑";

@@ -339,6 +339,19 @@ function fixedMessage(data: any, today: string, showAmounts: boolean) {
   return { title: list.length === 1 ? `📅 Domani: ${String(list[0].name || "spesa fissa").slice(0, 40)}` : `📅 Domani ${list.length} spese fisse${showAmounts ? " · " + fmt(tot) : ""}`, body: lines.join("\n"), tag: `noidue-fisse-${today}`, url: "./" };
 }
 
+/* ---------- Noi Due 1.54.0 — cena di stasera e cosa scongelare (dati: dieta.notify === true e dieta.menu dall'app) ----------
+   Alle 18 (ora del telefono), una volta: il giro orario parte al minuto 10, quindi un solo invio al giorno senza colonne nuove. */
+const DINNER_HOUR = 18;
+function dinnerMessage(data: any, today: string) {
+  const D = data && data.dieta; if (!D || D.notify !== true || !Array.isArray(D.menu) || D.menu.length !== 7) return null;
+  const wd = (new Date(today + "T12:00:00Z").getUTCDay() + 6) % 7, nx = (wd + 1) % 7;
+  const tonight = String((D.menu[wd] || [])[2] || ""), fz = Array.isArray((D.menu[nx] || [])[3]) ? D.menu[nx][3] : [];
+  if (!tonight && !fz.length) return null;
+  const lines: string[] = []; if (tonight) lines.push(`🌙 ${tonight}`);
+  if (fz.length) lines.push(`🧊 Per domani tira fuori dal freezer: ${fz.slice(0, 3).join(", ")}`);
+  return { title: "🍽️ Stasera si mangia", body: lines.join("\n"), tag: `noidue-cena-${today}`, url: "./" };
+}
+
 async function loadCouple(coupleId: string) {
   const { data } = await admin.from("noidue_data").select("data").eq("couple_id", coupleId).maybeSingle();
   return data?.data ?? null;
@@ -415,7 +428,16 @@ Deno.serve(async (req) => {
         const r = await send(s, msg);
         if (r === "ok") { fixedSent++; await admin.from("push_subscriptions").update({ last_fixed_sent: today }).eq("id", s.id); }
       }
-      return json({ monthly: sent, todo: todoSent, fixed: fixedSent, skipped, total: subs?.length || 0 });
+      // v1.54.0 — alle 18: cena di stasera e cosa scongelare per domani (solo se acceso nella Dieta)
+      let dinnerSent = 0;
+      for (const s of subs || []) {
+        const { today, hour } = localNow(s.tz);
+        if (hour !== DINNER_HOUR) continue;
+        if (!cache.has(s.couple_id)) cache.set(s.couple_id, await loadCouple(s.couple_id));
+        const msg = dinnerMessage(cache.get(s.couple_id), today);
+        if (msg && (await send(s, msg)) === "ok") dinnerSent++;
+      }
+      return json({ monthly: sent, todo: todoSent, fixed: fixedSent, dinner: dinnerSent, skipped, total: subs?.length || 0 });
     }
 
     const { couple_id, editor, old, new: fresh } = reqBody || {};

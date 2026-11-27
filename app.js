@@ -12,9 +12,9 @@ const FREQ_LABEL = { weekly: "Ogni settimana", monthly: "Ogni mese", bimonthly:"
 /* v1.48.0 — Tre tipi di lista. "kind" sostituisce l'interruttore "lista della spesa fissa"
    (restockOnExit resta allineato, così i telefoni non ancora aggiornati continuano a funzionare). */
 const LIST_KINDS = {
-  shopping:{emoji:"🛒",label:"Spesa",title:"Lista della spesa",desc:"Al supermercato spunti i prodotti; uscendo dalla lista tornano tutti da comprare. Si eliminano solo a mano."},
-  list:{emoji:"🛍️",label:"Classica",title:"Cose da comprare",desc:"Cose da comprare una volta: quando le prendete finiscono in “Acquistato”, poi le togli (restano negli acquisti)."},
-  todo:{emoji:"✅",label:"To-do",title:"Cose da fare",desc:"Cose da fare: chi se ne occupa, entro quando e la spunta quando è fatta. Niente prezzi né reparti."},
+  shopping:{emoji:"🛒",label:"Spesa",title:"Lista della spesa",desc:"I prodotti spuntati tornano da comprare."},
+  list:{emoji:"🛍️",label:"Classica",title:"Cose da comprare",desc:"Cose da comprare una volta."},
+  todo:{emoji:"✅",label:"To-do",title:"Cose da fare",desc:"Cose da fare, con chi e quando."},
 };
 /* v1.49.0 — Cose da fare che si ripetono. */
 const REPEATS = { daily:"Ogni giorno", weekly:"Ogni settimana", biweekly:"Ogni 2 settimane", monthly:"Ogni mese" };
@@ -230,7 +230,7 @@ function renderDieta(){
       ${[...DIETA_PASTI,["spuntini","🍎 Spuntini"]].map(([k,lbl])=>`<div class="dt-plan-r" role="row"><span role="cell"><b>${lbl}</b><small>${k==="spuntini"?"2 al giorno: frutta, frutta secca o yogurt":escapeHtml(DIETA_SCHEMA[k])}</small></span><span role="cell" class="dt-plan-k">${kc(k)}</span></div>`).join("")}
     </div>
     <ul class="dt-rules">${DIETA.settimanaTipo.map(t=>`<li>${escapeHtml(t)}</li>`).join("")}<li>Ogni pasto ha <b>2 alternative</b> equivalenti: aprite la ricetta e scegliete quella che preferite per quel giorno.</li></ul>
-    <label class="dt-notify"><input type="checkbox" id="dietaNotify"${state.dieta&&state.dieta.notify?" checked":""}> 🔔 Alle 18: cosa si mangia stasera e cosa scongelare per domani<small>Arriva a tutti e due i telefoni con le notifiche attive (funzione notify-noidue 1.54)</small></label>
+    <label class="dt-notify"><input type="checkbox" id="dietaNotify"${state.dieta&&state.dieta.notify?" checked":""}> 🔔 Alle 18: cosa si mangia stasera e cosa scongelare per domani<small>Arriva a tutti e due i telefoni con le notifiche attive</small></label>
     ${(()=>{ const w=dietaWeekCost(); return w>0?`<p class="dt-note dt-cost">🛒 La spesa vi costa circa <b>${balancesHidden?"••••":fmt(w)}</b> a settimana (ultime 4 settimane, prodotti con il prezzo)</p>`:""; })()}
     <p class="dt-note">${escapeHtml(DIETA.note)}</p></details>`;
   const tabs=`<div class="type-toggle dt-tabs"><button type="button" class="type-opt${dietaTab==="settimana"?" active":""}" data-dt-tab="settimana">📅 Menu della settimana</button><button type="button" class="type-opt${dietaTab==="ricette"?" active":""}" data-dt-tab="ricette">📖 Tutte le ricette</button></div>`;
@@ -250,7 +250,7 @@ function renderDieta(){
       <section class="dt-slot"><div class="dt-slot-h"><b>🍎 Spuntini</b><span class="dt-slot-k">${kc("spuntini")}<small>kcal</small></span></div>
         <div class="dt-card dt-snack"><p><b style="color:${ca}">${escapeHtml(A)}</b> ${escapeHtml(DIETA.spuntini.a)}</p><p><b style="color:${cb}">${escapeHtml(B)}</b> ${escapeHtml(DIETA.spuntini.b)}</p></div></section>
       <button type="button" class="pill-btn dt-shopweek" id="dietaShopWeek">🛒 Spesa della settimana: controlla e metti in lista</button>
-      <p class="dt-foot">${nAlt?`${nAlt} ${nAlt===1?"alternativa scelta":"alternative scelte"} in settimana: i loro ingredienti entrano nella spesa. <button type="button" class="dt-link" id="dietaReset">Torna al menu base</button>`:"Tocca un piatto per la ricetta e le dosi per ciascuno."}</p>`;
+      <p class="dt-foot">${nAlt?`${nAlt} ${nAlt===1?"alternativa scelta":"alternative scelte"} <button type="button" class="dt-link" id="dietaReset">Torna al menu base</button>`:""}</p>`;
   } else {
     body=`<div class="dt-search"><input type="search" id="dietaSearch" placeholder="Cerca ricetta o ingrediente" value="${escapeHtml(dietaQuery)}" autocomplete="off" enterkeyhint="search" aria-label="Cerca ricetta o ingrediente"></div>
       <div class="dt-chips" role="group" aria-label="Pasto">${[["tutte","Tutte"],...DIETA_PASTI].map(([k,l])=>`<button type="button" class="dt-chip${dietaFilter===k?" on":""}" data-dt-filter="${k}" aria-pressed="${dietaFilter===k}">${l}</button>`).join("")}</div>
@@ -747,7 +747,7 @@ function groupLabel(gid){ const g=groupsById()[gid]; return g?`${g.emoji} ${g.na
 function myPerson(){ const v=localStorage.getItem("noidue_me"); return v==="a"||v==="b"?v:""; }
 function askWhoAmI(){
   if(!window.SuiteSync||document.querySelector(".noidue-me-modal")) return;
-  SuiteSync.modal(`<h3>Chi usa questo telefono?</h3><p class="suite-modal-text">Così nelle liste vedi cosa ha aggiunto l'altra persona e ricevi un avviso quando aggiunge qualcosa.</p><div class="app-update-actions"><button type="button" class="noidue-me-btn" data-me="a" style="border-color:${safeColor(personColor("a"))}">${escapeHtml(personName("a"))}</button><button type="button" class="noidue-me-btn" data-me="b" style="border-color:${safeColor(personColor("b"))}">${escapeHtml(personName("b"))}</button></div>`,(wrap,close)=>{
+  SuiteSync.modal(`<h3>Chi usa questo telefono?</h3><p class="suite-modal-text">Vedi e ricevi avvisi di cosa aggiunge l'altra persona.</p><div class="app-update-actions"><button type="button" class="noidue-me-btn" data-me="a" style="border-color:${safeColor(personColor("a"))}">${escapeHtml(personName("a"))}</button><button type="button" class="noidue-me-btn" data-me="b" style="border-color:${safeColor(personColor("b"))}">${escapeHtml(personName("b"))}</button></div>`,(wrap,close)=>{
     wrap.classList.add("noidue-me-modal");
     wrap.querySelectorAll("[data-me]").forEach(b=>b.addEventListener("click",()=>{ safeSetLocalStorage("noidue_me",b.dataset.me,{notify:false}); close(); renderAll(); if(typeof listDetailRefresh==="function") listDetailRefresh(); if(typeof renderPushCard==="function") renderPushCard(); showToast(`Ok: su questo telefono sei ${personName(b.dataset.me)}`); }));
   });
@@ -1432,7 +1432,7 @@ function buildEmojiField(row, initial, onChange){
   const clear=document.createElement("button");clear.type="button";clear.className="emoji-clear";clear.textContent="✕";clear.setAttribute("aria-label","Svuota icona");
   wrap.append(input,clear);
   // Solo emoji dalla tastiera del telefono, niente icone suggerite.
-  const hint=document.createElement("p");hint.className="field-hint emoji-hint";hint.textContent="Tocca il campo e sulla tastiera premi 😀 (o 🌐) per scegliere l'emoji. Puoi metterne fino a 2.";
+  const hint=document.createElement("p");hint.className="field-hint emoji-hint";hint.textContent="Premi 😀 sulla tastiera (max 2).";
   const commit=()=>{const v=cleanEmoji(input.value);onChange(v||EMOJIS[0]);};
   input.addEventListener("input",()=>{const v=cleanEmoji(input.value);if(v!==input.value&&!input.value.endsWith("\u200D"))input.value=v;commit();});
   input.addEventListener("blur",()=>{input.value=cleanEmoji(input.value);commit();});
@@ -1750,7 +1750,7 @@ function renderTrendSection(){
     wrap.innerHTML=buildLineSVG(points,"var(--ink)");
     setupLineChart(wrap,points);
   }else if(trendMode==="flow"){ /* 1.54.0 — NG5: curva che si somma giorno per giorno, con il mese prima tratteggiato */
-    const wrap=document.getElementById("barWrap"); wrap.innerHTML=ndCumSVG(); makeChartExpandable(wrap,"Spese del mese","La linea piena somma le spese del mese giorno per giorno; quella tratteggiata è il mese prima.");
+    const wrap=document.getElementById("barWrap"); wrap.innerHTML=ndCumSVG(); makeChartExpandable(wrap,"Spese del mese","Piena: questo mese · tratteggiata: il mese prima.");
   }else {
     const wrap=document.getElementById("barWrap");wrap.innerHTML = buildBarsSVG(data);
     makeChartExpandable(wrap,trendMode==="compare"?"Confronto mensile":"Entrate e uscite","Confronta entrate e uscite nel periodo selezionato.");
@@ -1896,7 +1896,7 @@ function renderBackupStatus(){
   const last=localStorage.getItem("noidue_last_backup");
   backup.classList.remove("warning");
   if(!last){
-    backup.textContent="Backup consigliato: non risulta ancora alcuna esportazione su questo dispositivo.";
+    backup.textContent="Nessun backup esportato.";
     backup.classList.add("warning");
     return;
   }
@@ -2658,7 +2658,7 @@ function renderCouple(){
   document.getElementById("coupleShares").innerHTML = (st.paid.a+st.paid.b)>0
     ? bar(`Quota di ${personName("a")}`,st.quota.a,personColor("a"))+bar(`Pagato da ${personName("a")}`,st.paid.a,personColor("a"),true)
       +bar(`Quota di ${personName("b")}`,st.quota.b,personColor("b"))+bar(`Pagato da ${personName("b")}`,st.paid.b,personColor("b"),true)
-      +`<p class="field-hint cs-note">La quota è la parte di spese personali che spetta a ciascuno; le spese dalla cassa comune non sono incluse.</p>`
+      +`<p class="field-hint cs-note">Spese personali, senza la cassa comune.</p>`
     : `<p class="empty-hint">Nessuna spesa pagata da uno dei due.</p>`;
   const shared=st.shared.slice().sort((a,b)=>b.date.localeCompare(a.date)||String(b.id).localeCompare(String(a.id))).slice(0,5);
   renderTxRows(document.getElementById("coupleSharedTx"),shared);
@@ -2772,7 +2772,7 @@ function renderCoupleLists(){
   const box=document.getElementById("coupleLists");
   if(!box) return;
   box.innerHTML="";
-  if(!state.lists.length){ box.innerHTML=`<p class="empty-hint">Nessuna lista. Tocca "+ Nuova lista": spesa, cose da comprare o cose da fare.</p>`; return; }
+  if(!state.lists.length){ box.innerHTML=`<p class="empty-hint">Nessuna lista.</p>`; return; }
   state.lists.forEach(l=>{
     const c=listCounts(l), k=listKind(l), info=LIST_KINDS[k], g=groupsById()[l.groupId];
     const card=document.createElement("div");
@@ -2786,7 +2786,7 @@ function renderCoupleLists(){
   });
   if(state.lists.every(l=>!l.items.some(i=>!i.done))){
     const hint=document.createElement("p"); hint.className="lists-empty-hint";
-    hint.innerHTML="<b>Tutto a posto</b>Apri una lista per aggiungere qualcosa, oppure usa il + in basso.";
+    hint.innerHTML="<b>Tutto a posto</b>";
     box.appendChild(hint);
   }
   renderListsMonth(box);
@@ -3354,14 +3354,15 @@ function openListDetail(listId){
             todoBox.appendChild(h); g.forEach(it=>todoBox.appendChild(itemRow(it))); }); };
         const sec=(txt,n,cls)=>{ const h=document.createElement("div"); h.className="list-section "+cls; h.innerHTML=`<b>${txt}</b><span>${n}</span>`; todoBox.appendChild(h); };
         const once=todo.filter(i=>!i.always), always=todo.filter(i=>i.always);
+        // 1.55.0 — prima gli acquistati sempre (sempre sottomano), poi gli extra da acquistare
+        sec("🔁 Acquistati sempre",always.length,"ls-always");
+        if(always.length) byAisle(always);
+        else { const p=document.createElement("p"); p.className="list-section-empty"; p.textContent="Nessuno."; todoBox.appendChild(p); }
         sec("🛒 Da acquistare",once.length,"ls-once");
         if(once.length){ const urg=once.filter(i=>i.prio==="high");
           if(urg.length){ const h=document.createElement("p"); h.className="list-aisle"; h.textContent=`🔥 Urgenti · ${urg.length}`; h.style.setProperty("--ac","var(--rust)"); todoBox.appendChild(h); urg.forEach(it=>todoBox.appendChild(itemRow(it))); }
           byAisle(once.filter(i=>i.prio!=="high")); }
-        else { const p=document.createElement("p"); p.className="list-section-empty"; p.textContent="Niente di extra da comprare."; todoBox.appendChild(p); }
-        sec("🔁 Acquistati sempre",always.length,"ls-always");
-        if(always.length) byAisle(always);
-        else { const p=document.createElement("p"); p.className="list-section-empty"; p.textContent="Tieni premuto un prodotto per metterlo qui: è quello che comprate ogni volta."; todoBox.appendChild(p); }
+        else { const p=document.createElement("p"); p.className="list-section-empty"; p.textContent="Niente di extra."; todoBox.appendChild(p); }
       } else if(!TD&&l.sortMode!=="manual"){
         // v1.49.0 — gli urgenti in cima, poi i reparti.
         const urg=todo.filter(i=>i.prio==="high");
@@ -3407,10 +3408,9 @@ function openListDetail(listId){
       node.querySelector("#listClearDone").textContent=fixed?"↩︎ Rimetti":"Togli";
       node.querySelector("#listSortBtn").textContent=l.sortMode==="manual"?"🗂️ Per reparto":"↕︎ In ordine";
       const baseBtn=node.querySelector("#listBaseBtn"); baseBtn.hidden=!(l.template&&l.template.length);
-      if(SHOP) node.querySelector("#listGestureHint").textContent="Tocca il pallino: acquistato · tieni premuto: acquistati sempre ↔ da acquistare · scorri a sinistra: ✎ ☆ 🗑";
+      node.querySelector("#listGestureHint").hidden=true;
       if(TD){
-        node.querySelector("#listEmpty").textContent="Niente da fare. Scrivi qui sopra la prima cosa.";
-        node.querySelector("#listGestureHint").textContent="Tocca il pallino: fatto · tocca il testo: dettagli · tieni premuto: modifica · scorri a sinistra: ✎ 🗑";
+        node.querySelector("#listEmpty").textContent="Niente da fare.";
         node.querySelector("#listDoneTitle").textContent=`✓ Fatto · ${done.length}`;
         node.querySelector("#listClearDone").textContent="Togli";
         node.querySelector("#listDoneHint").hidden=true;
@@ -3575,7 +3575,7 @@ function openListDetail(listId){
       drawer.querySelectorAll("[data-dr-tab]").forEach(b=>{ const on=b.dataset.drTab===drTab; b.classList.toggle("on",on); b.setAttribute("aria-selected",String(on)); });
       const items=drawerItems(), box=drawer.querySelector(".ls-dr-list"), foot=drawer.querySelector(".ls-dr-foot");
       box.innerHTML=items.length?items.map((x,i)=>x.head?`<p class="ls-day">${escapeHtml(x.head)}</p>`:`<div class="ls-card${x.due?" due":""}${x.inList?" in":""}" data-i="${i}" role="button" tabindex="0" aria-label="${x.inList?"Già in lista":"Aggiungi"} ${escapeHtml(x.text)}"><span class="ls-em" aria-hidden="true">${emojiIconHtml(aisleInfo(x.aisle).emoji)}</span><span class="ls-tx"><b>${escapeHtml(x.label||x.text)}</b><small>${escapeHtml(x.meta)}</small></span><span class="ls-add" aria-hidden="true">${x.inList?"✓":"＋"}</span></div>`).join("")
-        :`<p class="ls-empty">${drTab==="fav"?"Nessun preferito. Scorri su un prodotto della lista e tocca ☆, oppure aggiungili da “Gestisci preferiti”.":"Ancora nessun acquisto. Tocca un prodotto della lista quando lo prendete: finisce in “Acquistato” e qui, con data e ora."}</p>`;
+        :`<p class="ls-empty">${drTab==="fav"?"Nessun preferito.":"Nessun acquisto."}</p>`;
       const due=items.filter(x=>!x.head&&x.due&&!x.inList);
       foot.innerHTML=drTab==="fav"?`<button type="button" class="ls-foot-btn" data-manage>★ Gestisci preferiti</button>`:due.length>1?`<button type="button" class="ls-foot-btn primary" data-add-due>＋ Aggiungi i ${due.length} da ricomprare</button>`:"";
       foot.querySelector("[data-manage]")?.addEventListener("click",()=>{ closeDrawer(); openFavorites(listId,n=>{ save(); if(n) showToast(`${n} ${n===1?"preferito aggiunto":"preferiti aggiunti"}`); }); });
@@ -3884,7 +3884,7 @@ function openListForm(listId=null){
       row.hidden=false;
       paintBase=()=>{ const n=(l.template||[]).length, td=draft.kind==="todo";
         info.textContent=n?`Contiene ${n} ${n===1?"voce":"voci"}: nella lista tocca “⭐ Lista base” per rimettere quelle che mancano.`
-          :(td?"Salva le cose da fare che ritornano (es. le pulizie della settimana) per rimetterle in lista con un tocco.":"Salva gli articoli che compri sempre (es. la spesa della settimana) per rimetterli in lista con un tocco.");
+          :(td?"Salva le cose che ritornano.":"Salva quello che compri sempre.");
         clr.hidden=!n; };
       node.querySelector("#listBaseSave").addEventListener("click",()=>{ const t=[...new Set(l.items.map(i=>`${i.qty>1&&!isTodoList(l)?i.qty+" ":""}${i.text}`))]; if(!t.length){ showToast("La lista è vuota: aggiungi prima qualcosa"); return; } l.template=t; persist(); paintBase(); showToast("Lista base salvata"); });
       clr.addEventListener("click",()=>{ l.template=[]; persist(); paintBase(); });
@@ -4134,7 +4134,7 @@ function openCoupleForm(welcome=false){
     if(welcome){
       node.querySelector(".sheet-head h3").textContent="Benvenuti in Noi Due 👋";
       const note=document.createElement("p"); note.className="sheet-note nd-welcome";
-      note.textContent="Scrivete i vostri nomi e scegliete un colore: li userò per chi paga, i saldi e il calendario. Potete cambiarli quando volete da Altro › La coppia.";
+      note.textContent="I vostri nomi e un colore.";
       node.querySelector(".sheet-head").after(note);
     }
     const draft={a:{...state.couple.a},b:{...state.couple.b},defaultSplit:state.couple.defaultSplit};
@@ -5716,8 +5716,8 @@ function chooseResetScope(){
     if(!window.SuiteSync){ resolve("local"); return; }
     const me=myPerson(), who=me?personName(me==="a"?"b":"a"):"l'altra persona";
     SuiteSync.modal(`<h3>Azzera tutti i dati</h3><p class="suite-modal-text">La sincronizzazione è attiva: i dati sono condivisi con ${escapeHtml(who)}. Cosa vuoi azzerare?</p>
-      <div class="reset-scope"><button type="button" class="reset-opt danger" data-scope="both"><b>Azzera per tutti e due</b><small>Prima salvo una copia automatica su questo telefono (Altro › Copie automatiche).</small></button>
-      <button type="button" class="reset-opt" data-scope="local"><b>Scollega e azzera solo questo telefono</b><small>Esci dalla sincronizzazione: l'altro telefono e la copia online restano come sono.</small></button></div>
+      <div class="reset-scope"><button type="button" class="reset-opt danger" data-scope="both"><b>Azzera per tutti e due</b><small>Prima faccio una copia.</small></button>
+      <button type="button" class="reset-opt" data-scope="local"><b>Scollega e azzera solo questo telefono</b><small>L'altro telefono resta com'è.</small></button></div>
       <div class="app-update-actions one"><button type="button" data-suite-close>Annulla</button></div>`,(wrap,close)=>{
       let done=false; const end=v=>{ if(done) return; done=true; close(); resolve(v); };
       wrap.querySelectorAll("[data-scope]").forEach(b=>b.addEventListener("click",()=>end(b.dataset.scope)));
@@ -6029,12 +6029,12 @@ setTimeout(()=>{ AutoBackup.daily().catch(e=>console.warn("copia automatica",e))
 function openAutoBackups(){
   if(!AutoBackup.available){ showToast("Copie automatiche non disponibili su questo browser"); return; }
   if(!window.SuiteSync) return;
-  SuiteSync.modal(`<h3>Copie automatiche</h3><p class="suite-modal-text">Una al giorno alla prima apertura (le ultime 7) e una a settimana (le ultime 4), solo su questo telefono. Le foto restano dove sono.</p><div class="autobk-list"><p class="suite-modal-text">Carico…</p></div><div class="app-update-actions"><button type="button" data-suite-close>Chiudi</button><button type="button" class="app-update-now" data-autobk-now>Fai una copia ora</button></div>`,async(wrap,close)=>{
+  SuiteSync.modal(`<h3>Copie automatiche</h3><p class="suite-modal-text">Una al giorno e una a settimana, solo su questo telefono.</p><div class="autobk-list"><p class="suite-modal-text">Carico…</p></div><div class="app-update-actions"><button type="button" data-suite-close>Chiudi</button><button type="button" class="app-update-now" data-autobk-now>Fai una copia ora</button></div>`,async(wrap,close)=>{
     const box=wrap.querySelector(".autobk-list");
     const paint=async()=>{
       let rows=[]; try{ rows=await AutoBackup.list(); }catch(e){}
       const seen=new Set(); rows=rows.filter(r=>{ if(seen.has(r.at)) return false; seen.add(r.at); return true; });
-      if(!rows.length){ box.innerHTML=`<p class="suite-modal-text">Ancora nessuna copia: la prima si fa alla prossima apertura dell'app, oppure tocca “Fai una copia ora”.</p>`; return; }
+      if(!rows.length){ box.innerHTML=`<p class="suite-modal-text">Nessuna copia ancora.</p>`; return; }
       box.innerHTML=rows.map(r=>`<div class="autobk-row"><span><b>${escapeHtml(fmtStamp(r.at))}</b><small>${escapeHtml(r.summary||"")}${r.reason&&r.reason!=="giornaliera"?` · ${escapeHtml(r.reason)}`:""}</small></span><button type="button" class="pill-btn" data-autobk="${escapeHtml(r.key)}">Ripristina</button></div>`).join("");
       box.querySelectorAll("[data-autobk]").forEach(b=>b.addEventListener("click",async()=>{
         const synced=!!(window.SuiteSync&&SuiteSync.signedIn);
@@ -6189,18 +6189,18 @@ function renderPushCard(){
     status="Controllo…"; dot="busy";
   } else if(on){
     dot="on";
-    status="Attive su questo telefono: ti avviso quando il tuo partner aggiunge o rimuove un movimento o un articolo da una lista.";
+    status="Attive su questo telefono.";
     const hasMonthly="monthly_summary" in pushState.row;
     inner=`<div class="push-settings">${hasMonthly
         ? `<label class="toggle-line push-line"><input type="checkbox" id="pushMonthlyInput"${pushState.row.monthly_summary!==false?" checked":""}> Riepilogo mensile (il giorno 1 alle 9:00)</label>
            <label class="toggle-line push-line"><input type="checkbox" id="pushAmountsInput"${pushState.row.show_amounts?" checked":""}> Mostra gli importi nel riepilogo e negli avvisi</label>`
         +("last_todo_sent" in pushState.row?`<label class="toggle-line push-line"><input type="checkbox" id="pushTodoInput"${pushState.row.todo_remind!==false?" checked":""}> Promemoria delle cose da fare (dalle 9, quelle in scadenza)</label>`
-          :`<p class="push-msg">Promemoria delle cose da fare: esegui su Supabase supabase/promemoria_todo.sql.</p>`)
+          :`<p class="push-msg">Promemoria: da attivare su Supabase.</p>`)
         /* v1.51.0 — F6 (budget superato) e F7 (spese fisse di domani): compaiono solo se su Supabase c'è notifiche_1.51.sql */
         +("last_fixed_sent" in pushState.row?`<label class="toggle-line push-line"><input type="checkbox" id="pushFixedInput"${pushState.row.fixed_remind!==false?" checked":""}> Preavviso delle spese fisse (la sera prima, dalle 18)</label>`:"")
         +("budget_alert" in pushState.row?`<label class="toggle-line push-line"><input type="checkbox" id="pushBudgetInput"${pushState.row.budget_alert!==false?" checked":""}> Avviso quando una categoria passa l'85% o il 100% del budget</label>`:"")
-        +(!("last_fixed_sent" in pushState.row)||!("budget_alert" in pushState.row)?`<p class="push-msg">Preavviso delle spese fisse e avviso del budget: esegui su Supabase supabase/notifiche_1.51.sql (vedi le note della 1.51.0).</p>`:"")
-        : `<p class="push-msg">Riepilogo mensile: per attivarlo esegui su Supabase i file supabase/riepilogo_mensile.sql e cron_riepilogo.sql (vedi GUIDA_NOTIFICHE).</p>`}</div>
+        +(!("last_fixed_sent" in pushState.row)||!("budget_alert" in pushState.row)?`<p class="push-msg">Spese fisse e budget: da attivare su Supabase.</p>`:"")
+        : `<p class="push-msg">Riepilogo mensile: da attivare su Supabase.</p>`}</div>
       <div class="suite-sync-actions"><button type="button" class="suite-sync-primary primary" id="pushTestBtn"${pushState.busy?" disabled":""}>Invia una prova</button>${hasMonthly?`<button type="button" id="pushTestMonthlyBtn"${pushState.busy?" disabled":""}>Prova riepilogo</button>`:""}<button type="button" id="pushOffBtn"${pushState.busy?" disabled":""}>Disattiva</button></div>`;
   } else {
     status=Notification.permission==="denied"
@@ -6538,7 +6538,7 @@ function openDietaShop(){
     node.querySelector("#recipeTitle").textContent="🛒 Spesa della settimana";
     const st=rows.map(r=>{ const it=have.get(normName(parseQty(r.prod).text)), inList=!!(it&&!it.done&&!it.always); return {...r,inList,on:!r.pantry&&!inList}; });
     const paint=()=>{ const n=st.filter(r=>r.on).length;
-      node.querySelector("#recipeBody").innerHTML=`<p class="dt-time-line">Calcolata dal menu della settimana (con le alternative scelte), per due. <b>Togli la spunta a quello che avete già in casa.</b></p>
+      node.querySelector("#recipeBody").innerHTML=`<p class="dt-time-line">Per due, dal menu della settimana.</p>
         <div class="dt-shoplist">${st.map((r,i)=>`<label class="dt-shoprow${r.pantry?" pantry":""}"><input type="checkbox" data-i="${i}"${r.on?" checked":""}><span><b>${r.qty>1?r.qty+" × ":""}${escapeHtml(r.prod)}</b><small>${escapeHtml(r.how)}${r.inList?" · già in lista":r.pantry?" · di solito in dispensa":""}</small></span></label>`).join("")}</div>`;
       const b=node.querySelector("#recipeShopBtn"); b.hidden=false; b.disabled=!n; b.textContent=n?`🛒 Metti in lista ${n} ${n===1?"prodotto":"prodotti"}`:"Niente da mettere in lista";
       node.querySelectorAll("[data-i]").forEach(c=>c.addEventListener("change",()=>{ st[Number(c.dataset.i)].on=c.checked; paint(); })); };

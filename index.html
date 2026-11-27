@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Noi Due — Spese di coppia</title>
-<meta name="app-version" content="1.54.0">
+<meta name="app-version" content="1.55.0">
 <meta name="description" content="Spese di coppia: chi ha pagato, chi deve a chi, budget e statistiche.">
 
 <!-- PWA / iOS home screen -->
-<link rel="manifest" href="manifest.json?v=1.54.0">
+<link rel="manifest" href="manifest.json?v=1.55.0">
 <meta name="theme-color" content="#12181F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,7 +16,7 @@
 <!-- iPhone: icona nella cartella principale, senza ?v=, con la dimensione dichiarata (la legge anche Safari più vecchio). -->
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon-precomposed.png">
-<link rel="icon" href="icons/icon-192.png?v=1.54.0">
+<link rel="icon" href="icons/icon-192.png?v=1.55.0">
 
 <!-- v1.50.0 — Prima di disegnare la pagina: tema salvato (niente lampo chiaro col tema scuro) e copertura del
      Face ID (niente dati visibili prima della schermata di blocco). suite.js e app.js sono in fondo alla pagina. -->
@@ -26,10 +26,10 @@ var t=m==="system"?(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)"
 r.setAttribute("data-theme",t);var c=document.querySelector('meta[name="theme-color"]');if(c)c.setAttribute("content",t==="dark"?"#12181F":"#F1F2ED");
 var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r.classList.add("suite-locked");}catch(e){}})();
 </script>
-<link rel="stylesheet" href="style.css?v=1.54.0">
-<link rel="stylesheet" href="suite-ui.css?v=1.54.0">
+<link rel="stylesheet" href="style.css?v=1.55.0">
+<link rel="stylesheet" href="suite-ui.css?v=1.55.0">
 <!-- Token grafici condivisi dalle 4 app: va caricato per ultimo. -->
-<link rel="stylesheet" href="suite-tokens.css?v=1.54.0">
+<link rel="stylesheet" href="suite-tokens.css?v=1.55.0">
 
 </head>
 <body>
@@ -136,7 +136,7 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
         <div class="section-head"><h2>Spese fisse <button type="button" class="nd-info" data-nd-info="fisse" aria-label="Come funzionano le spese fisse">i</button></h2><button type="button" class="pill-btn mini-btn" id="addFixedBtn">＋ Nuova</button></div>
         <p class="field-hint nd-fixed-total acc-keep" id="fixedTotal"></p>
         <div id="fixedList" class="couple-groups"></div>
-        <p class="empty-hint" id="fixedEmpty" hidden>Nessuna spesa fissa. Aggiungi affitto, bollette o abbonamenti: verranno registrati da soli alla data giusta.</p>
+        <p class="empty-hint" id="fixedEmpty" hidden>Nessuna spesa fissa.</p>
       </div>
 
       <div class="section-block nd-sempre" data-acc="sempre" data-acc-default="closed">
@@ -155,14 +155,14 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
       <div class="section-block" data-acc="divise">
         <div class="section-head"><h2>Ultime spese divise</h2><button type="button" class="pill-btn mini-btn" id="coupleSharedAll">Tutti i movimenti ›</button></div>
         <div id="coupleSharedTx" class="tx-list"></div>
-        <p class="empty-hint" id="coupleSharedEmpty" hidden>Nessuna spesa divisa. Quando uno dei due paga, scegli come dividere.</p>
+        <p class="empty-hint" id="coupleSharedEmpty" hidden>Nessuna spesa divisa.</p>
       </div>
 
       <div class="section-block" data-acc="rimborsi" data-acc-default="closed">
         <div class="section-head"><h2>Rimborsi tra voi</h2></div>
         <p class="acc-sum" id="accRimborsiSum"></p>
         <div id="coupleSettleTx" class="tx-list"></div>
-        <p class="empty-hint" id="coupleSettleEmpty" hidden>Quando uno dei due salda il debito, il rimborso compare qui.</p>
+        <p class="empty-hint" id="coupleSettleEmpty" hidden>Nessun rimborso.</p>
       </div>
     </section>
 
@@ -404,7 +404,7 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
         <button class="type-opt" data-split="personal">Personale</button>
       </div>
     </div>
-    <p class="sheet-note">Ogni gruppo può avere la sua divisione predefinita (Saldi › tocca il gruppo › Modifica). Le spese dalla cassa comune non cambiano mai il saldo tra voi; le entrate sono personali, salvo diversa scelta.</p>
+    
   </div>
 </template>
 
@@ -429,7 +429,7 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
     <p class="field-hint gd-month" id="gdMonth"></p>
     <h4 class="gd-sub">Movimenti del gruppo</h4>
     <div class="tx-list" id="groupDetailTx"></div>
-    <p class="empty-hint" id="groupDetailEmpty" hidden>Nessun movimento in questo gruppo. Scegli il gruppo quando aggiungi una spesa.</p>
+    <p class="empty-hint" id="groupDetailEmpty" hidden>Nessun movimento in questo gruppo.</p>
   </div>
 </template>
 
@@ -471,7 +471,7 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
     <div class="shop-bar" id="shopBar" hidden><span id="shopBarTxt"></span><button type="button" class="pill-btn mini-btn" id="shopExitBtn">Esci</button></div>
     <div class="list-suggest" id="listSuggest" hidden></div>
     <div id="listTodo" class="list-items"></div>
-    <p class="field-hint list-gesture-hint" id="listGestureHint">Tocca il pallino: acquistato · tocca il nome: dettagli · tieni premuto: modifica · scorri a sinistra: ✎ ☆ 🗑</p>
+    <p class="field-hint list-gesture-hint" id="listGestureHint"></p>
     <p class="empty-hint" id="listEmpty" hidden>La lista è vuota. Scrivi qui sopra cosa comprare.</p>
     <div id="listDoneWrap" hidden>
       <div class="list-done-head"><h4 class="gd-sub" id="listDoneTitle">✓ Acquistato</h4><button type="button" class="pill-btn mini-btn" id="listClearDone">Togli</button></div>
@@ -508,7 +508,7 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
   <div class="sheet" id="sheetListTrash">
     <div class="sheet-handle"></div>
     <div class="sheet-head"><h3 id="listTrashTitle">Cestino</h3><button class="sheet-close" data-close aria-label="Chiudi pannello">✕</button></div>
-    <p class="field-hint" id="listTrashHint">I prodotti eliminati restano qui con data e ora. Tocca ↩︎ per rimetterli nella lista.</p>
+    <p class="field-hint" id="listTrashHint">Tocca ↩︎ per rimetterli.</p>
     <div id="listTrashBox" class="lt-list"></div>
     <button type="button" class="text-danger-btn" id="listTrashEmpty" hidden>Svuota il cestino</button>
   </div>
@@ -572,7 +572,7 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
       <div class="ic-card" id="icBackup"></div>
     </div>
     <p class="field-hint import-diff" id="importDiff"></p>
-    <button type="button" class="import-opt recommended" data-import="merge"><strong>Unisci i due</strong><span>Tiene i movimenti, i gruppi e le liste di entrambi. Gli elementi eliminati su uno dei due telefoni restano eliminati.</span></button>
+    <button type="button" class="import-opt recommended" data-import="merge"><strong>Unisci i due</strong><span>Tiene i dati di entrambi.</span></button>
     <div class="field-row import-prefer-row">
       <label>Se lo stesso elemento è diverso, tieni la versione di</label>
       <div class="type-toggle" id="importPrefer">
@@ -580,9 +580,9 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
         <button class="type-opt" data-prefer="backup">Backup</button>
       </div>
     </div>
-    <button type="button" class="import-opt" data-import="replace"><strong>Usa solo il backup</strong><span>Sostituisce tutti i dati di questo telefono con quelli del backup.</span></button>
+    <button type="button" class="import-opt" data-import="replace"><strong>Usa solo il backup</strong><span>Solo i dati del backup.</span></button>
     <button type="button" class="import-opt" data-import="keep"><strong>Tieni solo questo telefono</strong><span>Non importa niente.</span></button>
-    <p class="field-hint">Prima di unire o sostituire viene salvata una copia dei dati attuali: puoi tornare indietro da Altro › Annulla ultima importazione.</p>
+    <p class="field-hint">Prima faccio una copia.</p>
   </div>
 </template>
 
@@ -600,7 +600,7 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
     <div class="sheet-handle"></div>
     <div class="sheet-head"><h3>Incolla una lista</h3><button class="primary-btn" id="pasteAddBtn" aria-label="Aggiungi alla lista">Aggiungi</button></div>
     <textarea id="pasteText" class="text-input paste-text" rows="8" placeholder="Una cosa per riga, es.&#10;Latte&#10;Pane&#10;https://link-di-un-prodotto"></textarea>
-    <p class="field-hint paste-hint" id="pasteHint">Scrivi o incolla: ogni riga diventa un articolo. Puoi separare anche con la virgola.</p>
+    <p class="field-hint paste-hint" id="pasteHint">Un articolo per riga (o con la virgola).</p>
   </div>
 </template>
 
@@ -610,7 +610,7 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
     <div class="sheet-head"><h3>★ Preferiti</h3><button class="primary-btn" id="favAddBtn" aria-label="Aggiungi i preferiti scelti">Aggiungi</button></div>
     <div class="fav-add-row"><input type="text" id="favNewInput" class="text-input" maxlength="120" placeholder="Nuovo preferito, es. Caffè" autocomplete="off"><button type="button" class="list-add-btn" id="favNewBtn" aria-label="Aggiungi ai preferiti">＋</button></div>
     <div id="favList" class="fav-list"></div>
-    <p class="empty-hint" id="favEmpty" hidden>Nessun preferito. Scrivilo qui sopra oppure apri un articolo e attiva “★ Nei preferiti”.</p>
+    <p class="empty-hint" id="favEmpty" hidden>Nessun preferito.</p>
   </div>
 </template>
 
@@ -704,7 +704,7 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
     <div class="field-row">
       <label>Budget mensile di coppia (facoltativo)</label>
       <input type="text" inputmode="decimal" id="categoryBudgetInput" class="text-input" placeholder="es. 300 €">
-      <small class="field-hint">Lo vedi in Home: quanto avete speso in tutto in questa categoria nel mese e quanto resta.</small>
+      
     </div>
     <button class="text-danger-btn" id="deleteCategoryBtn" hidden>Elimina categoria</button>
   </div>
@@ -723,7 +723,7 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
       </div>
       <input type="date" id="recurringDateInput" class="text-input add-date-mini" aria-label="Data del primo pagamento">
     </div>
-    <p class="field-hint add-date-hint">La data è il primo pagamento: ogni volta che arriva, la spesa si registra da sola.</p>
+    <p class="field-hint add-date-hint">La data è il primo pagamento.</p>
     <div class="field-row add-name-row">
       <input type="text" id="recurringNameInput" class="text-input add-name-input" placeholder="Nome (es. Affitto, Bollette, Netflix)" aria-label="Nome spesa fissa">
     </div>
@@ -796,7 +796,7 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
     <div class="cat-hub-pane" data-hub-pane="categories"><div id="categoriesList" class="category-groups"></div></div>
     <div class="cat-hub-pane" data-hub-pane="macro" hidden>
       <div id="macroCategoriesList" class="category-list"></div>
-      <p class="empty-hint" id="macroEmptyHint" hidden>Nessuna macrocategoria. Creane una per raggruppare le categorie (es. Spese giornaliere).</p>
+      <p class="empty-hint" id="macroEmptyHint" hidden>Nessuna macrocategoria.</p>
     </div>
     <div class="cat-hub-pane" data-hub-pane="graph" hidden><div id="categoryGraph" class="graph-tree"></div></div>
   </div>
@@ -905,7 +905,7 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
   </div>
 </template>
 
-<script src="suite.js?v=1.54.0"></script>
-<script src="app.js?v=1.54.0"></script>
+<script src="suite.js?v=1.55.0"></script>
+<script src="app.js?v=1.55.0"></script>
 </body>
 </html>

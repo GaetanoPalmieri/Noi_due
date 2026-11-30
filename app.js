@@ -217,6 +217,19 @@ function dietaAddedToast(n,where){ if(n<0) return; showToast(n?`🛒 ${n} ${n===
 function dietaRow(r,{badge="",slot="",cls=""}={}){
   return `<button type="button" class="dt-opt${cls?" "+cls:""}" data-dt-rec="${r.id}"${slot?` data-dt-slot="${slot}"`:""}><span class="dt-opt-em" aria-hidden="true">${r.emoji}</span><span class="dt-opt-txt">${badge}<b>${escapeHtml(r.nome)}</b>${r.tempo?`<small>⏱ ${escapeHtml(r.tempo)}</small>`:""}</span><i aria-hidden="true">›</i></button>`;
 }
+/* 1.58.0 — spiegazione della dieta in un pannello (pulsante i accanto al titolo) */
+let dietaHowHtml="";
+function openDietaInfo(){
+  if(!dietaHowHtml) renderDieta();
+  openSheet("tpl-chart-fullscreen",node=>{
+    node.querySelector("#chartFullscreenTitle").textContent="Com'è fatta la dieta";
+    node.querySelector("#chartFullscreenHelp").hidden=true;
+    const body=node.querySelector("#chartFullscreenBody"); body.classList.add("dt-info-body");
+    body.innerHTML=dietaHowHtml.replace(/^<details[^>]*>\s*<summary>[\s\S]*?<\/summary>/,"").replace(/<\/details>\s*$/,"");
+    const nt=body.querySelector("#dietaNotify"); if(nt) nt.addEventListener("change",()=>{ const S=dietaState(); S.notify=nt.checked; S.notifyAt=new Date().toISOString(); dietaSyncMenu(); persist(); showToast(nt.checked?"🔔 Alle 18 vi arriva cosa si mangia stasera":"Avviso della cena spento"); });
+  });
+}
+document.getElementById("dietaInfoBtn")?.addEventListener("click",openDietaInfo);
 function renderDieta(){
   const box=document.getElementById("dietaBox"); if(!box) return;
   dietaMigrateLocal(); /* 1.54.0 */
@@ -256,13 +269,13 @@ function renderDieta(){
       <div class="dt-chips" role="group" aria-label="Pasto">${[["tutte","Tutte"],...DIETA_PASTI].map(([k,l])=>`<button type="button" class="dt-chip${dietaFilter===k?" on":""}" data-dt-filter="${k}" aria-pressed="${dietaFilter===k}">${l}</button>`).join("")}</div>
       <div id="dietaRecList"></div>`;
   }
-  box.innerHTML=how+tabs+body;
-  const det=box.querySelector(".dt-how"); if(det) det.addEventListener("toggle",()=>{ try{ localStorage.setItem("noidue_dieta_how",det.open?"1":"0"); }catch(e){} });
+  box.innerHTML=tabs+body; /* 1.58.0 — "Com'è fatta la dieta" si apre dal pulsante i in alto */
+  dietaHowHtml=how;
   box.querySelectorAll("[data-dt-tab]").forEach(b=>b.addEventListener("click",()=>{ dietaTab=b.dataset.dtTab; try{ localStorage.setItem("noidue_dieta_tab",dietaTab); }catch(e){} renderDieta(); }));
   box.querySelectorAll("[data-dt-day]").forEach(b=>b.addEventListener("click",()=>{ dietaDay=Number(b.dataset.dtDay); renderDieta(); }));
   const shop=box.querySelector("#dietaShopWeek"); if(shop) shop.addEventListener("click",()=>openDietaShop()); /* 1.54.0 — NF2/NF3: spesa calcolata, con la dispensa */
   const rs=box.querySelector("#dietaReset"); if(rs) rs.addEventListener("click",()=>{ const S=dietaState(), at=new Date().toISOString(); DIETA.settimana.forEach((day,d)=>day.forEach((def,i)=>{ if(dietaChosen(d,i)!==def) S.scelte[d+"-"+i]={id:def,at}; })); dietaSyncMenu(); persist(); renderDieta(); showToast("Menu base ripristinato"); });
-  const nt=box.querySelector("#dietaNotify"); if(nt) nt.addEventListener("change",()=>{ const S=dietaState(); S.notify=nt.checked; S.notifyAt=new Date().toISOString(); dietaSyncMenu(); persist(); showToast(nt.checked?"🔔 Alle 18 vi arriva cosa si mangia stasera":"Avviso della cena spento"); });
+  const nt=null; if(nt) nt.addEventListener("change",()=>{ const S=dietaState(); S.notify=nt.checked; S.notifyAt=new Date().toISOString(); dietaSyncMenu(); persist(); showToast(nt.checked?"🔔 Alle 18 vi arriva cosa si mangia stasera":"Avviso della cena spento"); });
   if(dietaTab==="ricette"){
     const inp=box.querySelector("#dietaSearch");
     if(inp) inp.addEventListener("input",()=>{ dietaQuery=inp.value; renderDietaList(); });
@@ -2782,8 +2795,11 @@ function renderCoupleLists(){
   state.lists.forEach(l=>{
     const c=listCounts(l), k=listKind(l), info=LIST_KINDS[k], g=groupsById()[l.groupId];
     const card=document.createElement("div");
-    card.className="lv-card"+(c.open?"":" empty")+(c.late?" late":""); card.setAttribute("role","button"); card.tabIndex=0;
-    card.innerHTML=`<span class="lv-em" aria-hidden="true">${emojiIconHtml(l.emoji)}</span><span class="lv-head"><b>${escapeHtml(l.name)}</b><small><i class="lv-kind lk-${k}">${info.emoji} ${escapeHtml(info.label)}</i>${escapeHtml(listSubline(l,c,{long:true}))}${g&&k!=="todo"?` · ${escapeHtml(g.emoji+" "+g.name)}`:""}</small></span>${listRingHtml(c.open,c.total)}<span class="lv-chev" aria-hidden="true">›</span>`;
+    /* 1.58.0 — riquadri delle liste con più impatto: colore del tipo, nome grande, numero grande a destra */
+    card.className="lv3-card lk3-"+k+(c.open?"":" empty")+(c.late?" late":""); card.setAttribute("role","button"); card.tabIndex=0;
+    const big=c.open?String(c.open):"✓", lbl=c.late?`⚠️ ${c.late} in ritardo`:c.open?(k==="todo"?"da fare":"da comprare"):(k==="todo"?"tutto fatto":"tutto preso");
+    const sub=[c.today&&!c.late?`📌 ${c.today} per oggi`:"",g&&k!=="todo"?`${g.emoji} ${g.name}`:"",c.done?(k==="todo"?`${c.done} ${c.done===1?"fatta":"fatte"}`:`${c.done} ${c.done===1?"preso":"presi"}`):""].filter(Boolean).join(" · ");
+    card.innerHTML=`<span class="lv3-em" aria-hidden="true">${emojiIconHtml(l.emoji)}</span><span class="lv3-txt"><b class="lv3-name">${escapeHtml(l.name)}</b><span class="lv3-meta"><i class="lv3-kind">${info.emoji} ${escapeHtml(info.label)}</i>${sub?`<span class="lv3-sub">${escapeHtml(sub)}</span>`:""}</span></span><span class="lv3-num"><b>${big}</b><small>${escapeHtml(lbl)}</small></span>`;
     card.setAttribute("aria-label",`${l.name} (${info.label}): ${listSubline(l,c)}`);
     card.addEventListener("click",()=>{ if(card._skipClick) return; openListDetail(l.id); });
     bindListCardMenu(card,l);

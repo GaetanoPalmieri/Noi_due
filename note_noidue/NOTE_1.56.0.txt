@@ -1,0 +1,25 @@
+NOI DUE 1.56.0 — 30/11/2026
+
+Home
+- In cima alla carta verde "chi deve a chi" con la cifra grande; "Spese del mese" sotto, più piccola.
+- Ordine: carta, Movimenti recenti, Budget, Liste e in fondo Oggi (menu della dieta).
+- All'apertura non esce più l'avviso "Ilaria ha aggiunto…": le modifiche restano nel diario della sincronizzazione.
+- Dopo aver salvato o modificato un movimento (e dopo un rimborso) l'avviso dice quanto si deve, aggiornato.
+
+Saldi
+- "Chi deve a chi" più grande.
+- Gruppi in griglia: una riga per gruppo, una colonna per ciascuno (quanto deve), riga Totale e in fondo il saldo netto.
+- "+ Nuovo" e "+ Nuova" allineati a destra, accanto alla freccia.
+
+Liste
+- Pulsante ⋯ accanto alla matita: dentro Negozio, Preferiti, Incolla lista, Lista base, Ordine, Prezzi.
+- Righe più alte; scorrendo a sinistra riquadri più grandi e cestino più piccolo.
+- Spesa: "Acquistati sempre" diventa "Ricorrenti", "Da acquistare" diventa "Altri prodotti".
+
+Notifiche (Supabase)
+- Quando l'altra persona aggiunge o toglie un movimento, la notifica dice anche quanto si deve aggiornato
+  (l'importo solo con "Mostra gli importi" acceso). VA RIPUBBLICATA la funzione supabase/functions/notify-noidue.
+
+Copia dei file prima della modifica: _non_usati/prima_1.56/
+
+Per aggiornare: pubblica su GitHub i file della cartella principale, poi chiudi e riapri l'app. In fondo alla Home deve comparire "Versione 1.56.0".

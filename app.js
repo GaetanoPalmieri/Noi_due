@@ -789,6 +789,12 @@ function coupleBalance(){
   const today=todayISO();
   return Math.round(state.transactions.filter(t=>t.date<=today).reduce((s,t)=>s+txDebt(t),0)*100)/100;
 }
+/* 1.56.0 — "chi deve a chi" in una riga, per l'avviso dopo un movimento */
+function balanceLine(){
+  const b=coupleBalance(); if(Math.abs(b)<0.005) return "⚖️ Siete in pari";
+  const d=b>0?"b":"a";
+  return `⚖️ ${personName(d)} deve ${balancesHidden?"••••":fmt(Math.abs(b))} a ${personName(otherPerson(d))}`;
+}
 /* Quota di un movimento in un gruppo. Un rimborso "di tutti i gruppi" porta in settleAlloc
    la parte assegnata a ciascun gruppo (la somma è uguale al rimborso). */
 function txDebtIn(t,gid){
@@ -3227,7 +3233,7 @@ function openListDetail(listId){
       const k=normName(parseQty(it.text).text); l.template=(l.template||[]).filter(t=>normName(parseQty(t).text)!==k);
       if(it.always) l.template.push(it.qty>1?`${it.qty} ${it.text}`:it.text);
       save();
-      showToast(it.always?`🔁 “${it.text}” negli acquistati sempre`:`🛒 “${it.text}” in da acquistare`);
+      showToast(it.always?`🔁 “${it.text}” nei ricorrenti`:`🛒 “${it.text}” negli altri prodotti`);
     }
     // v1.49.0 — filtro per persona (to-do), modalità negozio, suggerimento dei gesti solo le prime volte.
     let shopOn=false, shopLock=null;
@@ -3354,11 +3360,11 @@ function openListDetail(listId){
             todoBox.appendChild(h); g.forEach(it=>todoBox.appendChild(itemRow(it))); }); };
         const sec=(txt,n,cls)=>{ const h=document.createElement("div"); h.className="list-section "+cls; h.innerHTML=`<b>${txt}</b><span>${n}</span>`; todoBox.appendChild(h); };
         const once=todo.filter(i=>!i.always), always=todo.filter(i=>i.always);
-        // 1.55.0 — prima gli acquistati sempre (sempre sottomano), poi gli extra da acquistare
-        sec("🔁 Acquistati sempre",always.length,"ls-always");
+        // 1.55.0 — prima gli acquistati sempre (sempre sottomano), poi gli extra da acquistare; 1.56.0 — "Ricorrenti" e "Altri prodotti"
+        sec("🔁 Ricorrenti",always.length,"ls-always");
         if(always.length) byAisle(always);
         else { const p=document.createElement("p"); p.className="list-section-empty"; p.textContent="Nessuno."; todoBox.appendChild(p); }
-        sec("🛒 Da acquistare",once.length,"ls-once");
+        sec("🛒 Altri prodotti",once.length,"ls-once");
         if(once.length){ const urg=once.filter(i=>i.prio==="high");
           if(urg.length){ const h=document.createElement("p"); h.className="list-aisle"; h.textContent=`🔥 Urgenti · ${urg.length}`; h.style.setProperty("--ac","var(--rust)"); todoBox.appendChild(h); urg.forEach(it=>todoBox.appendChild(itemRow(it))); }
           byAisle(once.filter(i=>i.prio!=="high")); }
@@ -3685,6 +3691,12 @@ function openListDetail(listId){
       persist(); renderCoupleLists();
     },400);
     node.querySelector("#listEditBtn").addEventListener("click",()=>{ close(); openListForm(listId); });
+    /* 1.56.0 — ⋯ accanto alla matita: apre e chiude gli strumenti (Negozio, Preferiti, Incolla, Lista base, Ordine, Prezzi) */
+    { const more=node.querySelector("#listMoreBtn"), tools=node.querySelector("#listTools");
+      const setTools=on=>{ tools.hidden=!on; more.setAttribute("aria-expanded",String(on)); };
+      more.addEventListener("click",e=>{ e.stopPropagation(); setTools(tools.hidden); });
+      tools.addEventListener("click",e=>{ if(e.target.closest(".lc-tool")) setTimeout(()=>setTools(false),0); });
+      node.addEventListener("click",e=>{ if(!tools.hidden&&!e.target.closest("#listTools,#listMoreBtn")) setTools(false); }); }
     node.querySelector("#listRegisterBtn").addEventListener("click",()=>{
       const l=list(), done=l.items.filter(i=>i.done);
       if(!done.length) return;
@@ -3905,24 +3917,29 @@ function openListForm(listId=null){
   });
 }
 function renderCoupleGroups(){
+  /* 1.56.0 — griglia: una riga per gruppo e due colonne (quanto deve ciascuno), con il totale in fondo */
   const box=document.getElementById("coupleGroups");
   if(!box) return;
-  const month=new Date();
-  box.innerHTML="";
-  state.groups.forEach(g=>{
-    const bal=groupBalance(g.id);
-    const spent=coupleMonthStats(null,null,g.id);
-    const card=document.createElement("button");
-    card.type="button"; card.className="group-card"+((spent.paid.a+spent.paid.b+spent.paid.joint)<0.005&&Math.abs(bal)<0.005?" empty":"");
-    const debtor=bal>0?"b":"a";
-    const who=Math.abs(bal)<0.005?"In pari":`${personName(debtor)} deve a ${personName(otherPerson(debtor))}`;
-    card.innerHTML=`<span class="mv-ic">${emojiIconHtml(g.emoji)}</span>
-      <span class="group-card-text"><strong>${escapeHtml(g.name)}</strong><span>${escapeHtml(who)}</span><span>${balancesHidden?"••••":fmt(spent.paid.a+spent.paid.b+spent.paid.joint)} spesi in tutto</span></span>
-      <span class="group-card-amt" style="color:${Math.abs(bal)<0.005?"var(--ink-soft)":personColor(otherPerson(debtor))}">${Math.abs(bal)<0.005?(balancesHidden?"••••":fmt(0)):(balancesHidden?"••••":fmt(Math.abs(bal)))}</span>
-      <span class="chev" aria-hidden="true">›</span>`;
-    card.addEventListener("click",()=>openGroupDetail(g.id));
-    box.appendChild(card);
-  });
+  const H=balancesHidden, m=v=>H?"••••":fmt(v), esc=escapeHtml;
+  const col=k=>safeColor(personColor(k));
+  let totA=0, totB=0;
+  const rows=state.groups.map(g=>{
+    const bal=groupBalance(g.id), sp=coupleMonthStats(null,null,g.id), spent=sp.paid.a+sp.paid.b+sp.paid.joint;
+    const owA=bal<-0.004?-bal:0, owB=bal>0.004?bal:0; totA+=owA; totB+=owB;
+    const cell=(v,k)=>`<span class="gg-cell${v>0?" on":""}"${v>0?` style="--pc:${col(k)}"`:""}>${v>0?m(v):"—"}</span>`;
+    return `<button type="button" class="gg-row${spent<0.005&&!owA&&!owB?" empty":""}" data-group="${esc(String(g.id))}">
+      <span class="gg-name"><span class="gg-ic" aria-hidden="true">${emojiIconHtml(g.emoji)}</span><span><b>${esc(g.name)}</b><small>${m(spent)} spesi</small></span></span>
+      ${cell(owA,"a")}${cell(owB,"b")}<span class="chev" aria-hidden="true">›</span></button>`;
+  }).join("");
+  const net=totB-totA, d=net>0?"b":"a";
+  const netTxt=Math.abs(net)<0.005?"Siete in pari":`${esc(personName(d))} deve ${m(Math.abs(net))} a ${esc(personName(otherPerson(d)))}`;
+  box.innerHTML=`<div class="gg-grid" role="table" aria-label="Quanto si deve per gruppo">
+    <div class="gg-head" role="row"><span>Gruppo</span><span style="--pc:${col("a")}"><em><i></i>${esc(personName("a"))}</em><small>deve</small></span><span style="--pc:${col("b")}"><em><i></i>${esc(personName("b"))}</em><small>deve</small></span><span></span></div>
+    ${rows}
+    <div class="gg-total" role="row"><span>Totale</span><span class="gg-cell${totA>0.004?" on":""}" style="--pc:${col("a")}">${totA>0.004?m(totA):"—"}</span><span class="gg-cell${totB>0.004?" on":""}" style="--pc:${col("b")}">${totB>0.004?m(totB):"—"}</span><span></span></div>
+    <p class="gg-net${Math.abs(net)<0.005?" even":""}"${Math.abs(net)<0.005?"":` style="--pc:${col(otherPerson(d))}"`}>⚖️ ${netTxt}</p>
+  </div>`;
+  box.querySelectorAll("[data-group]").forEach(b=>b.addEventListener("click",()=>{ const g=state.groups.find(x=>String(x.id)===b.dataset.group); if(g) openGroupDetail(g.id); }));
 }
 /* ---------------- Noi Due 1.6.0 — Spese fisse (le ricorrenti di Bilancio, per la coppia) ---------------- */
 const FREQ_PER_MONTH={weekly:52/12,monthly:1,bimonthly:1/2,quarterly:1/3,semiannual:1/6,yearly:1/12};
@@ -4125,7 +4142,7 @@ function openSettleForm(scope="all"){
       } else tx.groupId=scope;
       state.transactions.push(tx);
       persist(); renderAll(); close();
-      showToast("Rimborso registrato");
+      showToast(`Rimborso registrato · ${balanceLine()}`);
     });
   });
 }
@@ -4787,12 +4804,12 @@ function openAddTransaction(txId,prefill=null){
                    F12: dopo una modifica, "Modificato · Annulla" per 5 secondi. */
       const budgetMsg=t.type==="expense"?budgetCrossMessage(t.categoryId,t.date,budgetBefore):"";
       if(beforeEdit && stableStr(beforeEdit)!==stableStr(t)){
-        showActionToast(budgetMsg?`Modificato · ${budgetMsg}`:"✏️ Modificato","Annulla",()=>{
+        showActionToast(budgetMsg?`Modificato · ${budgetMsg}`:`✏️ Modificato · ${balanceLine()}`,"Annulla",()=>{
           const cur=state.transactions.find(x=>x.id===beforeEdit.id); if(!cur) return;
           Object.keys(cur).forEach(k=>delete cur[k]); Object.assign(cur,beforeEdit);
           balanceCache.clear(); persist(); renderAll(); showToast("Modifica annullata");
         });
-      } else if(budgetMsg) showToast(budgetMsg);
+      } else showToast(budgetMsg?`${budgetMsg} · ${balanceLine()}`:`✓ Salvato · ${balanceLine()}`); // 1.56.0 — con quanto si deve aggiornato
     });
 
   });
@@ -6301,9 +6318,8 @@ function notifyPartnerChanges(beforeItems,beforeTx){
   });
   const tx=state.transactions.filter(t=>!beforeTx.has(t.id)).length;
   if(tx) parts.push(`${tx} ${tx===1?"movimento":"movimenti"}`);
-  if(!parts.length&&!via.length) return;
-  showToast(parts.length?`${personName(other)} ha aggiunto ${parts.join(" e ")}`:`Da RecompApp: ${via.join(", ")}`);
-  if(navigator.vibrate) navigator.vibrate(20);
+  /* 1.56.0 — niente più avviso a comparsa (usciva a ogni apertura dell'app): le modifiche restano nel diario della sincronizzazione */
+  return;
 }
 setTimeout(()=>{ if(window.SuiteSync&&SuiteSync.signedIn&&!myPerson()&&state.couple.onboarded) askWhoAmI(); },3500);
 document.addEventListener("submit",e=>{ if(e.target.closest&&e.target.closest("[data-suite-sync-login]")) setTimeout(()=>{ if(SuiteSync.signedIn&&!myPerson()) askWhoAmI(); },2500); });

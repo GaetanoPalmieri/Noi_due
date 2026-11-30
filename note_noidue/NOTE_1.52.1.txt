@@ -1,0 +1,6 @@
+NOI DUE 1.52.1 — 25/11/2026
+
+- Home: "Spese del mese" più grande (56 px invece di 46).
+- Nessun cambiamento nei dati.
+
+Per aggiornare: pubblica su GitHub i file dello zip noi_due-1.52.1.zip e riapri l'app (Versione 1.52.1 in Altro).

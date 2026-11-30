@@ -1,0 +1,35 @@
+NOI DUE 1.54.0 — 25/11/2026
+
+Home
+- Nuovo riquadro "☀️ Oggi": pranzo (fino alle 15) e cena del menu (un tocco apre la ricetta), spese fisse dei prossimi
+  3 giorni, cose da fare di oggi, domani o in ritardo (un tocco apre la lista).
+- Liste in righe a tutta larghezza (prima la terza scheda restava da sola).
+- In fondo a ogni scheda c'è spazio: il "+" non copre più l'ultima riga.
+
+Statistiche e Saldi
+- "Andamento delle spese › Spese": curva del mese che si somma giorno per giorno, con il mese prima tratteggiato e la
+  differenza allo stesso giorno.
+- "Media spese/giorno" e "Spese del periodo" non sono più in rosso.
+- "Chi paga": la Cassa comune a 0 € non compare più.
+- Rimborso: "📋 Copia IBAN e importo per il bonifico" (beneficiario, IBAN, importo, causale). Gli IBAN si scrivono in
+  Altro › La coppia (facoltativi).
+
+Dieta e ricette
+- Le alternative scelte si sincronizzano tra i due telefoni (prima restavano su uno solo); per ogni pasto vince l'ultima
+  scelta. Le scelte già fatte con la 1.53 passano nei dati da sole.
+- "🛒 Spesa della settimana": calcolata dal menu (con le alternative scelte), per due, in confezioni (es. 2 × Pasta 500 g,
+  4 × Tonno 80 g, 5 uova). Si toglie la spunta a quello che avete in casa; olio, spezie, caffè… sono già senza spunta
+  ("di solito in dispensa"). Se un prodotto c'è già in lista torna da comprare con la quantità giusta.
+- "🔔 Alle 18: cosa si mangia stasera e cosa scongelare per domani" (nel riquadro "Com'è fatta la dieta").
+- "La spesa vi costa circa X € a settimana": dagli acquisti con il prezzo delle ultime 4 settimane. Il prezzo ora resta
+  nell'acquisto quando spuntate un prodotto; nella lista Spesa c'è anche "novembre: X € in prodotti".
+
+Da Bilancio
+- Nuova spesa › "📋 Incolla da Bilancio": in Bilancio tocca una spesa › "💑 Copia per Noi Due"; importo, nome, data e
+  categoria (se c'è uguale) arrivano già scritti.
+
+Supabase (per l'avviso delle 18): Edge Functions › notify-noidue › incolla supabase/functions/notify-noidue/index.ts › Deploy
+(Verify JWT spento, come prima). Nessun SQL nuovo.
+Aggiornate tutti e due i telefoni: la 1.53 toglierebbe il prezzo dagli acquisti.
+
+Per aggiornare: pubblica su GitHub i file della cartella principale, poi chiudi e riapri l'app. In fondo alla Home deve comparire "Versione 1.54.0".

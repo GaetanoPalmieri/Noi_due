@@ -1,0 +1,8 @@
+NOI DUE 1.55.0 — 27/11/2026
+
+- Lista Spesa: in cima "Acquistati sempre" (quello che comprate ogni volta, sempre sottomano), sotto "Da acquistare".
+- Testi più corti: tolte o accorciate le spiegazioni lunghe (liste, suggerimenti dei gesti, saldi, copie, importa,
+  notifiche, spesa dal menu, categorie). Restano avvisi, conferme e le spiegazioni dei pulsanti "i".
+- Copia dei file prima della modifica: _non_usati/prima_testi_brevi/
+
+Per aggiornare: pubblica su GitHub i file della cartella principale, poi chiudi e riapri l'app. In fondo alla Home deve comparire "Versione 1.55.0".

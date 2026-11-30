@@ -1,0 +1,20 @@
+NOI DUE 1.52.0 — 24/11/2026
+
+DIETA E RICETTE (Liste › 🥗 Dieta e ricette, in cima alla pagina)
+- Menu di una settimana per due persone sedentarie che vogliono mantenere il peso: circa 2.200 kcal per Gaetano e 1.450
+  per Ilaria. Niente legumi, broccoli, cime di rapa e radicchio.
+- "📅 Settimana": scegli il giorno e vedi colazione, pranzo, cena e spuntini di ciascuno.
+- "📖 Ricette": 14 ricette con le dosi per ciascuno e i passaggi. "🛒 Metti gli ingredienti in Spesa" aggiunge alla lista
+  Spesa solo i prodotti che mancano.
+- "🛒 Metti in lista la spesa della settimana": aggiunge alla Spesa i 25 prodotti del menu che non ci sono già.
+- Il menu è fisso nell'app (non nei dati): per cambiarlo si modifica la versione.
+
+LISTA SPESA DIVISA IN DUE
+- In alto "🛒 Da acquistare" (le cose di una volta), sotto "🔁 Acquistati sempre" (quello che comprate ogni volta),
+  tutte e due divise per reparto.
+- Tieni premuto un prodotto della Spesa per spostarlo da una parte all'altra (nelle altre liste tenere premuto apre
+  ancora la modifica; nella Spesa si modifica scorrendo a sinistra › ✎).
+- Gli acquistati sempre sono anche la "lista base".
+
+ATTENZIONE: aggiornate tutti e due i telefoni. Una 1.51 che salva toglie il segno "acquistati sempre".
+Per aggiornare: pubblica su GitHub i file dello zip noi_due-1.52.0.zip e riapri l'app (Versione 1.52.0 in Altro).

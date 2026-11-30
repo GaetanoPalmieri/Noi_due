@@ -1,0 +1,31 @@
+NOI DUE 1.49.0 — 16/11/2026
+
+GRAFICA
+- Liste: righe più basse (circa 46 px invece di 58), colore del reparto solo sul bordo; più articoli in uno schermo.
+- Saldi a fisarmonica: Gruppi, Spese fisse, "Da sempre: chi ha pagato" (riquadri + quote), Ultime spese divise e
+  Rimborsi si aprono e chiudono con la freccia; da chiusi mostrano un riassunto. Il telefono ricorda cosa hai aperto.
+- Statistiche: un solo periodo, i mesi in alto (set · ott · nov) valgono anche per l'andamento e le cifre;
+  la media al giorno conta solo i giorni già passati del mese.
+- Suggerimento dei gesti sotto le liste solo le prime 3 volte.
+- To-do fatte: barrato solo il testo, non data e nome.
+- Gruppi senza spese più chiari (spenti); Categorie: le frecce ↑↓ compaiono solo con "Riordina".
+
+FUNZIONI
+- To-do che si ripetono: Ripeti = ogni giorno / settimana / 2 settimane / mese (dal + oppure da Modifica).
+  Quando la spunti torna da sola con la scadenza successiva ("✓ Fatto · torna sabato 28 nov", con Annulla).
+- To-do: filtro Tutte · Insieme · Gaetano · Ilaria (con il numero di cose aperte).
+- Pagina Liste: "Ultimi 7 giorni: cose fatte" con chi ha fatto cosa.
+- Liste da comprare: 🔥 Urgente (in Modifica articolo) → in cima alla lista; "N senza prezzo" accanto alla stima;
+  "💶 Prezzi dai link" legge il prezzo dai siti degli articoli che hanno un link ma non il prezzo.
+- 🛒 Modalità negozio (Spesa e Classiche): solo quello che manca, righe grandi, schermo sempre acceso, "Esci" in alto.
+- Budget di coppia per categoria: Altro › Categorie di spesa › categoria › "Budget mensile di coppia".
+  In Home compare "Budget di novembre" con speso / budget, quanto resta e la tacca di dove siete nel mese.
+- Saldi › "🔔 Avviso rimborso": scegli una soglia (20–500 €). Sopra la soglia compare l'avviso nei Saldi e
+  (con la funzione aggiornata) arriva una notifica a tutti e due.
+
+SUPABASE
+- Ridistribuire notify-noidue (supabase/functions/notify-noidue/index.ts): notifica "✅ Fatto", soglia del rimborso,
+  promemoria delle cose da fare.
+- Eseguire una volta supabase/promemoria_todo.sql: dalle 9 alle 21, una volta al giorno, ogni telefono riceve le
+  cose da fare in scadenza oggi o in ritardo (le sue e quelle "Tutti e due"). Usa il cron orario già esistente.
+  Si spegne da Altro › Notifiche › "Promemoria delle cose da fare".

@@ -16,7 +16,7 @@ Guide: GUIDA_NOTIFICHE.txt, GUIDA_FACEID.txt.
 
 NOTE DI VERSIONE
 note_noidue/NOTE_x.y.z.txt dalla 1.48.0; le più vecchie in note_noidue/vecchie.
-Ultima: 1.55.0 — Acquistati sempre in cima alla Spesa, testi più corti. Prima: 1.54.0 — riquadro Oggi in Home, liste a righe, curva delle spese, IBAN nei rimborsi, dieta sincronizzata, spesa calcolata con la dispensa, avviso della cena, incolla da Bilancio. Prima: 1.53.0 — Dieta e ricette rifatta: schema della dieta, 2 alternative per ogni pasto (scegli per il giorno), ricerca ricette. Prima: 1.52.1 — Home con le spese del mese più grandi; 1.52.0 — Liste › 🥗 Dieta e ricette (menu, ricette, spesa) e lista Spesa divisa in "Da acquistare" e
+Ultima: 1.56.0 — chi deve in evidenza (Home e Saldi), griglia dei gruppi, ⋯ nelle liste, Ricorrenti e Altri prodotti, notifica con il saldo. Prima: 1.55.0 — Acquistati sempre in cima alla Spesa, testi più corti. Prima: 1.54.0 — riquadro Oggi in Home, liste a righe, curva delle spese, IBAN nei rimborsi, dieta sincronizzata, spesa calcolata con la dispensa, avviso della cena, incolla da Bilancio. Prima: 1.53.0 — Dieta e ricette rifatta: schema della dieta, 2 alternative per ogni pasto (scegli per il giorno), ricerca ricette. Prima: 1.52.1 — Home con le spese del mese più grandi; 1.52.0 — Liste › 🥗 Dieta e ricette (menu, ricette, spesa) e lista Spesa divisa in "Da acquistare" e
 "Acquistati sempre" (tieni premuto per spostare). Prima: 1.51.0 — scontrino sulla spesa, Statistiche › Persone e confronto con la media, storico lungo degli
 acquisti, "chi sta facendo la spesa", avvisi budget e spese fisse (con i passi su Supabase), CSS riordinato.
 

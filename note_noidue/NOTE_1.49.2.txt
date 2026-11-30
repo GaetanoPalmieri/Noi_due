@@ -1,0 +1,7 @@
+NOI DUE 1.49.2 — 23/11/2026
+
+- MENO TRAFFICO SUPABASE: la sincronizzazione legge solo la data dell'ultima modifica e scarica i dati solo se sono
+  cambiati da un altro dispositivo; dopo il salvataggio torna indietro solo la data (prima tutto il salvataggio a ogni giro).
+  Nessun cambiamento nei dati.
+
+Per aggiornare: pubblica su GitHub i file della cartella principale (almeno suite.js, index.html, sw.js), poi chiudi e riapri l'app. In fondo alla Home deve comparire "Versione 1.49.2".

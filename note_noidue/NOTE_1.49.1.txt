@@ -1,0 +1,6 @@
+NOI DUE 1.49.1 — 16/11/2026
+
+- Eliminare una lista: in Modifica lista c'è il pulsante rosso "🗑 Elimina questa lista" (prima era solo
+  un'icona piccola in fondo al pannello, poco visibile). Dopo l'eliminazione compare "Annulla".
+- Tenendo premuta una lista (pagina Liste o Home) si apre il menu Modifica / Elimina.
+- "Salva quelli attuali come lista base" ha di nuovo il testo (era diventato solo una spunta).

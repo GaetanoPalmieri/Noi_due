@@ -1,0 +1,71 @@
+NOI DUE 1.50.0 — 23/11/2026
+
+SISTEMATO
+- Modifiche fatte insieme sui due telefoni: non se ne perde più nessuna. Prima, se Gaetano spuntava "Latte" e Ilaria
+  subito dopo "Pane", una delle due spunte spariva. Ora ogni cosa (spesa, articolo, lista, gruppo, categoria) viene
+  confrontata con l'ultima versione che i due telefoni avevano in comune: vince chi l'ha cambiata davvero, e se
+  tutti e due hanno cambiato la stessa spesa si tengono i campi diversi (es. uno l'importo, l'altro la nota).
+- Una modifica fatta proprio mentre arriva un aggiornamento dall'altro telefono non si perde più.
+- "Ripristina" dal Cestino e "Annulla" dopo aver eliminato una lista restano anche dopo la sincronizzazione
+  (prima l'altro telefono poteva farli sparire di nuovo).
+- Dati del telefono illeggibili: l'app non riparte più vuota in silenzio. Mette da parte una copia, avvisa,
+  riscarica i dati dalla sincronizzazione e non manda dati vuoti all'altro telefono.
+- "Azzera tutti i dati" con la sincronizzazione attiva chiede: "Azzera per tutti e due" (prima fa una copia
+  automatica) oppure "Scollega e azzera solo questo telefono".
+- Cestino: dopo "Ripristina" la riga sparisce e compare "Ripristinato".
+- Acquisti fatti tra mezzanotte e l'una del giorno 1: ora contano nel mese giusto.
+- Storico acquisti e cose fatte: fino a 1500 per lista (prima 400, cioè 3-4 mesi di spesa).
+- Importando un backup più vecchio di 6 mesi compare un avviso: con "Unisci" potrebbero ricomparire cose eliminate.
+- Face ID: niente più lampo dei dati prima della schermata di blocco (il controllo parte prima di disegnare la pagina).
+- Codice di riserva del Face ID: si sceglie in un pannello dell'app con le cifre nascoste, 6 cifre scritte due volte.
+  Dopo 5 codici sbagliati si aspetta 30 secondi. I codici già scelti (anche di 4 cifre) continuano a funzionare.
+- Articoli con un reparto sconosciuto (dati vecchi o importati) non spariscono più dalla lista: vanno in "Altro".
+
+GRAFICA
+- Testi più leggibili: minimo 12 px (prima molti a 11 e 10,5); cifre a zero, bolle spente, occhio e frecce verdi
+  più contrastati; scheda attiva in basso di un verde un po' più scuro (testo bianco leggibile).
+- Home: parte dal mese corrente (prima "Tutti i movimenti", con una cifra che cresceva sempre). Così si vede il
+  confronto con il mese prima. Il telefono ricorda se preferisci "Da sempre" (tocca la × accanto al mese).
+- Riquadro verde: "Comune" al posto di "Cassa comune", non viene più tagliato.
+- Budget del mese: titolo e Modifica sopra, poi il totale grande "1.332 € di 550 €" con la sua barra e la tacca di
+  oggi, sotto le categorie. Ambra dall'85%, rosso solo oltre il 100%.
+- Statistiche: "Altro" non è più la bolla più grande: almeno 7 voci, "Altro" solo se pesa meno del 15%.
+- Saldi › Chi paga: la legenda è nello stesso ordine delle bolle.
+- L'occhio "nascondi importi" non compare più in Liste, Altro, Tutti i movimenti e sopra i pannelli aperti.
+- Tema scuro: calendario, menu e barre di sistema scuri; niente lampo chiaro all'avvio.
+- Meno sfocature sulle righe ripetute (liste, categorie, calendario): scorrimento più leggero.
+- Pannelli con la tastiera aperta: si alzano sopra la tastiera (da provare sull'iPhone).
+- Avvisi in basso: restano il tempo per leggerli; gli errori restano finché non tocchi ✕; VoiceOver li legge.
+- Pannelli più accessibili con VoiceOver (titolo, scheda attiva, calendario con il suo nome).
+- Aree di tocco più grandi su "Tutte ›", "Modifica ›", avviso rimborso, mesi delle bolle, schede della lista.
+- Righe dei movimenti: "Rimborso tra voi" e il gruppo vanno a capo come le altre, non vengono tagliati.
+
+NOVITÀ
+- Pallino della sincronizzazione accanto all'occhio (solo con la sincronizzazione attiva): verde a posto, ambra
+  modifiche in attesa da più di 10 minuti, rosso errore. Toccandolo: stato, "Sincronizza ora" e
+  "Cosa è cambiato dall'altro telefono" (aggiunte, spunte, modifiche ed eliminazioni, le ultime 50).
+  Se non riesce da più di un giorno compare un avviso.
+- Copie automatiche sul telefono: una al giorno alla prima apertura (le ultime 7) e una a settimana (le ultime 4).
+  Altro › Dati › Copie automatiche: elenco, "Fai una copia ora" e "Ripristina".
+- Il telefono chiede a iOS di non cancellare i dati dell'app quando manca spazio; in Altro › Dati si vede lo spazio usato.
+- Il + ha anche "✅ Da fare": apre la lista To-do (o chiede quale, se sono più di una).
+- Avviso quando una spesa fa passare l'85% o il 100% del budget di coppia della sua categoria.
+- Dopo aver modificato una spesa: "Modificato · Annulla" per qualche secondo.
+- CSV dei movimenti pensato per la coppia: Data, Nome, Categoria, Gruppo, Pagato da, Divisione, Quota di ciascuno,
+  Importo, Nota, Tipo (spesa, spesa fissa, rimborso).
+
+PULIZIA
+- Cartella principale: doppioni e file di altre app spostati in _non_usati (compresa la vecchia index.ts della
+  funzione notifiche, che non va più usata: quella giusta è supabase/functions/notify-noidue/index.ts).
+  Le note vecchie sono in note_noidue/vecchie. La funzione di Bilancio è in _non_usati/supabase_bilancio.
+- CSS: tolte le regole che non servivano più (stesso aspetto, controllato con le foto prima/dopo).
+- Service worker: una pagina d'errore del server non viene più mostrata al posto dell'app salvata.
+- bump.py: "python3 bump.py 1.51.0" cambia il numero di versione in tutti i punti e controlla che coincidano.
+- Test automatici: "node analisi/test-1.50.0.cjs" prova unione, sincronizzazione tra due telefoni e caricamento.
+
+DA SAPERE
+- Aggiornate tutti e due i telefoni. Finché uno resta alla 1.49 funziona tutto come prima, ma le correzioni
+  dell'unione valgono solo quando è il telefono 1.50 a unire i dati.
+- Supabase: per questa versione non serve fare niente.
+
+Per aggiornare: pubblica su GitHub i file della cartella principale, poi chiudi e riapri l'app. In fondo alla Home deve comparire "Versione 1.50.0".

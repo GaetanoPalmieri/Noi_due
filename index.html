@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Noi Due — Spese di coppia</title>
-<meta name="app-version" content="1.55.0">
+<meta name="app-version" content="1.56.0">
 <meta name="description" content="Spese di coppia: chi ha pagato, chi deve a chi, budget e statistiche.">
 
 <!-- PWA / iOS home screen -->
-<link rel="manifest" href="manifest.json?v=1.55.0">
+<link rel="manifest" href="manifest.json?v=1.56.0">
 <meta name="theme-color" content="#12181F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,7 +16,7 @@
 <!-- iPhone: icona nella cartella principale, senza ?v=, con la dimensione dichiarata (la legge anche Safari più vecchio). -->
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon-precomposed.png">
-<link rel="icon" href="icons/icon-192.png?v=1.55.0">
+<link rel="icon" href="icons/icon-192.png?v=1.56.0">
 
 <!-- v1.50.0 — Prima di disegnare la pagina: tema salvato (niente lampo chiaro col tema scuro) e copertura del
      Face ID (niente dati visibili prima della schermata di blocco). suite.js e app.js sono in fondo alla pagina. -->
@@ -26,10 +26,10 @@ var t=m==="system"?(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)"
 r.setAttribute("data-theme",t);var c=document.querySelector('meta[name="theme-color"]');if(c)c.setAttribute("content",t==="dark"?"#12181F":"#F1F2ED");
 var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r.classList.add("suite-locked");}catch(e){}})();
 </script>
-<link rel="stylesheet" href="style.css?v=1.55.0">
-<link rel="stylesheet" href="suite-ui.css?v=1.55.0">
+<link rel="stylesheet" href="style.css?v=1.56.0">
+<link rel="stylesheet" href="suite-ui.css?v=1.56.0">
 <!-- Token grafici condivisi dalle 4 app: va caricato per ultimo. -->
-<link rel="stylesheet" href="suite-tokens.css?v=1.55.0">
+<link rel="stylesheet" href="suite-tokens.css?v=1.56.0">
 
 </head>
 <body>
@@ -72,6 +72,11 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
            (chi ha pagato: voi due e la cassa comune) e sotto, dentro la carta, "chi deve a chi" (apre Saldi).
            Gli id di prima restano: renderNdHome e renderCoupleStrip li aggiornano come prima. -->
       <div class="hero nd-home-hero nh-card" id="ndHeroCard">
+        <button type="button" class="couple-strip nh-act nh-debt" id="homeCoupleStrip" aria-label="Apri Saldi">
+          <span class="couple-avs"><span class="couple-av sm" id="stripAvA">1</span><span class="couple-av sm b" id="stripAvB">2</span></span>
+          <span class="couple-strip-text"><span id="stripWho">Siete in pari</span><strong id="stripAmount">0,00 €</strong></span>
+          <span class="chev" aria-hidden="true">›</span>
+        </button>
         <p class="hero-label">Spese del mese</p>
         <div class="nh-big" id="ndMonthSpent">0,00 €</div>
         <div class="nh-pills" id="nhPills"></div>
@@ -81,15 +86,7 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
           <div class="nh-tile"><small><i class="nh-dot" id="ndDotB"></i><span id="ndPaidBLabel">Persona 2</span></small><b id="ndPaidB">0,00 €</b></div>
           <div class="nh-tile joint"><small><i class="nh-dot joint"></i><span title="Cassa comune">Comune</span></small><b id="ndPaidJoint">0,00 €</b></div>
         </div>
-        <button type="button" class="couple-strip nh-act" id="homeCoupleStrip" aria-label="Apri Saldi">
-          <span class="couple-avs"><span class="couple-av sm" id="stripAvA">1</span><span class="couple-av sm b" id="stripAvB">2</span></span>
-          <span class="couple-strip-text"><span id="stripWho">Siete in pari</span><strong id="stripAmount">0,00 €</strong></span>
-          <span class="chev" aria-hidden="true">›</span>
-        </button>
       </div>
-      <section class="hl-card nd-today" id="homeToday" aria-label="Oggi" hidden></section>
-      <section class="home-lists hl-card" id="homeLists" aria-label="Liste"></section>
-      <section class="hl-card nd-budget" id="homeBudget" aria-label="Budget del mese" hidden></section>
 
       <!-- v1.51.0 — T4: tolti i pezzi di Bilancio nascosti (saldi dei conti, prossimi movimenti) e le chiamate che li aggiornavano. -->
 
@@ -102,8 +99,12 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
           </div>
         </div>
         <div id="recentTx" class="tx-list"></div>
-        <p class="empty-hint" id="txEmptyHint" hidden>Nessun movimento questo mese. Tocca + per aggiungerne uno.</p>
+        <p class="empty-hint" id="txEmptyHint" hidden>Nessun movimento questo mese.</p>
       </div>
+      <!-- 1.56.0 — prima i movimenti; budget, liste e Oggi (menu della dieta) in fondo -->
+      <section class="hl-card nd-budget" id="homeBudget" aria-label="Budget del mese" hidden></section>
+      <section class="home-lists hl-card" id="homeLists" aria-label="Liste"></section>
+      <section class="hl-card nd-today" id="homeToday" aria-label="Oggi" hidden></section>
 
       <p class="app-version">Versione <span data-app-version></span></p>
     </section>
@@ -437,7 +438,7 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
   <div class="sheet" id="sheetListDetail">
     <div class="sheet-handle"></div>
     <div class="sheet-head add-head">
-      <h3 class="add-eyebrow" id="listDetailTitle">Lista</h3><button type="button" class="pill-btn mini-btn" id="listEditBtn">Modifica</button>
+      <h3 class="add-eyebrow" id="listDetailTitle">Lista</h3><button type="button" class="pill-btn mini-btn list-more-btn" id="listMoreBtn" aria-label="Altre azioni: incolla, preferiti, ordine" aria-expanded="false" aria-controls="listTools">⋯</button><button type="button" class="pill-btn mini-btn" id="listEditBtn">Modifica</button>
     </div>
     <!-- Noi Due 1.41.0 — Pannello "Aggiungi un prodotto" compatto: resta sopra la tastiera,
          reparto e per chi sono pulsanti con menu, il link si mette subito. -->
@@ -459,7 +460,7 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
         </div>
       </div>
     </section>
-    <div class="lc-tools">
+    <div class="lc-tools" id="listTools" hidden>
       <button type="button" class="lc-tool lc-shop" id="listShopBtn" hidden><span aria-hidden="true">🛒</span>Negozio</button>
       <button type="button" class="lc-tool" id="listFavBtn"><span aria-hidden="true">★</span>Preferiti</button>
       <button type="button" class="lc-tool" id="listPasteBtn"><span aria-hidden="true">📋</span>Incolla lista</button>
@@ -905,7 +906,7 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
   </div>
 </template>
 
-<script src="suite.js?v=1.55.0"></script>
-<script src="app.js?v=1.55.0"></script>
+<script src="suite.js?v=1.56.0"></script>
+<script src="app.js?v=1.56.0"></script>
 </body>
 </html>

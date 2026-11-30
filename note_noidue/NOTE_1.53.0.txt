@@ -1,0 +1,15 @@
+NOI DUE 1.53.0 — 25/11/2026
+
+Dieta e ricette rifatta (Liste › 🥗 Dieta e ricette)
+- In alto "📋 Com'è fatta la dieta" (si apre e si chiude): calorie al giorno per ciascuno, i 4 momenti della giornata
+  (colazione 20%, pranzo 35%, cena 30%, spuntini 15%) con le kcal di ciascuno e com'è fatto il piatto, e la settimana tipo.
+- 📅 Menu della settimana: giorni con il punto su oggi; per ogni pasto il piatto del menu in grande ("Nel menu") e sotto
+  "Oppure" le 2 alternative equivalenti. Spuntini con le kcal.
+- Ogni pasto della settimana ha 2 alternative: 18 ricette nuove (32 in tutto), sempre senza legumi, broccoli, cime di rapa
+  e radicchio. Aprendo un'alternativa dal menu c'è "✓ Scegli per Lunedì · pranzo": diventa il piatto di quel giorno
+  ("✓ Scelta vostra"). La scelta resta su questo telefono; "Torna al menu base" le toglie tutte.
+- La spesa della settimana aggiunge anche gli ingredienti delle alternative scelte.
+- 📖 Tutte le ricette: ricerca per nome o ingrediente, filtro Colazione/Pranzo/Cena, e per ogni ricetta in che giorni è nel
+  menu oppure "Alternativa". Nella ricetta, in fondo, le alternative da aprire con un tocco.
+
+Per aggiornare: pubblica su GitHub i file della cartella principale, poi chiudi e riapri l'app. In fondo alla Home deve comparire "Versione 1.53.0".

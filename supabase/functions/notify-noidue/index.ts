@@ -125,7 +125,7 @@ function buildMessage(oldData: any, newData: any) {
   if (txDiff.removed.length) lines.unshift(`➖ ${mov(txDiff.removed.length)}`);
   if (txDiff.added.length) lines.unshift(`➕ ${mov(txDiff.added.length)}`);
   const doneCount = doneByList.reduce((n, x) => n + (parseInt(x, 10) || 0), 0);
-  return { addedCount: txDiff.added.length + itemsAdded, removedCount: txDiff.removed.length + itemsRemoved, doneCount, text: bits.join(" · "), lines };
+  return { addedCount: txDiff.added.length + itemsAdded, removedCount: txDiff.removed.length + itemsRemoved, doneCount, txChanged: txDiff.added.length + txDiff.removed.length > 0, text: bits.join(" · "), lines };
 }
 
 /* ---------- Riepilogo mensile (stessa logica dell'app: coupleMonthStats e coupleBalance) ---------- */
@@ -465,11 +465,22 @@ Deno.serve(async (req) => {
     const who = editor === "a" || editor === "b" ? (fresh?.couple?.[editor]?.name || "Il tuo partner") : "Il tuo partner";
     const tot = msg.addedCount + msg.removedCount + (msg.doneCount || 0);
     const payload = { title: `👤 ${who} · ${tot} ${tot === 1 ? "modifica" : "modifiche"}`, body: msg.lines.slice(0, 5).join("\n"), tag: "noidue-sync", url: "./" };
+    // 1.56.0 — movimento aggiunto o tolto: nella notifica anche quanto si deve, aggiornato (importo solo con "Mostra gli importi")
+    const balLine = (showAmounts: boolean) => {
+      if (!msg.txChanged || !Array.isArray(fresh?.transactions)) return "";
+      const b = coupleBal(fresh, localNow("Europe/Rome").today);
+      if (Math.abs(b) < 0.005) return "⚖️ Siete in pari";
+      const C = makeCouple(fresh), d = b > 0 ? "b" : "a", c = d === "a" ? "b" : "a";
+      return `⚖️ ${C.name(d)} deve ${showAmounts ? fmt(Math.abs(b)) + " " : ""}a ${C.name(c)}`;
+    };
     let q = admin.from("push_subscriptions").select("*").eq("app", APP).eq("couple_id", couple_id).eq("enabled", true);
     const { data: subs } = await q;
     const targets = (subs || []).filter((s: any) => !editor || !s.person || s.person !== editor);
     const results: string[] = [];
-    for (const s of targets) results.push(await send(s, payload));
+    for (const s of targets) {
+      const bl = balLine(s.show_amounts !== false);
+      results.push(await send(s, bl ? { ...payload, body: [bl, ...msg.lines.slice(0, 4)].join("\n") } : payload));
+    }
     return json({ sent: results.filter((r) => r === "ok").length, results });
   }
 

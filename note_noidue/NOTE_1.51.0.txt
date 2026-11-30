@@ -1,0 +1,62 @@
+NOI DUE 1.51.0 — 23/11/2026
+
+SISTEMATO
+- All'avvio l'app si disegna una volta sola invece di tre (più veloce ad aprirsi). La Home viene comunque ridisegnata
+  più volte nei primi istanti e ogni volta che torni nell'app, come prima, per non rivedere la "Home bianca".
+  Da provare sull'iPhone: aprila, chiudila, riaprila dopo qualche minuto.
+- Tolti dei pezzi di Bilancio che non si vedevano ma venivano ricalcolati a ogni giro (torta, conti, "budget rimasto").
+
+GRAFICA
+- Nessun cambiamento voluto nell'aspetto: il foglio di stile è stato riordinato (vedi PULIZIA) e controllato con le foto
+  automatiche di tutte le schede e dei pannelli, in chiaro e in scuro: identiche a quelle della 1.50.
+- Statistiche: le schede Categorie · Gruppi · Persone stanno sotto i mesi.
+
+NOVITÀ
+- Scontrino sulla spesa: nel pannello della spesa c'è "Scontrino (facoltativo)" con 📷 Foto e 🖼️ Galleria.
+  La miniatura si vede anche nel dettaglio del movimento (toccala per vederla grande) e nell'elenco compare 🧾.
+  La foto sta nel telefono e, con la sincronizzazione, arriva anche sull'altro (stesso spazio online delle foto dei
+  prodotti). Se lo spazio online non c'è, la foto resta solo sul telefono che l'ha fatta: nessun errore.
+  Il telefono ancora alla 1.50 non vede lo scontrino ma non lo cancella, anche se modifica quella spesa.
+- Statistiche › Persone: chi ha pagato nel mese (bolle e percentuali), negli ultimi 3 mesi (una barra per mese) e
+  quanto toccava a ciascuno. Nelle Categorie e nei Gruppi, sotto ogni voce: "▲ +40% sulla media" dei 3 mesi prima
+  (per il mese in corso il confronto è fatto allo stesso giorno del mese, scritto "a oggi").
+- Storico lungo degli acquisti: quando una lista supera i 1500 acquisti, i mesi più vecchi non si perdono più ma
+  diventano un riassunto (quante volte avete preso ogni prodotto, mese per mese, fino a 2 anni). Toccando un prodotto
+  in "Chi ha preso cosa" si vede "Ultimi 12 mesi: 14 volte · in media ogni ~26 giorni" con una barretta per mese.
+- Chi sta facendo la spesa: se l'altra persona ha aperto la stessa lista della spesa, in cima compare
+  "🛒 Ilaria ha aperto questa lista adesso" (o "è al negozio con questa lista", se usa la modalità negozio).
+  Serve la sincronizzazione attiva; usa il collegamento in tempo reale che c'è già, senza controlli in più.
+  Funziona quando tutti e due i telefoni hanno la 1.51. Da provare con due telefoni.
+- Notifiche (dopo i passi su Supabase qui sotto): avviso a tutti e due quando una categoria passa l'85% o il 100% del
+  budget del mese, e la sera prima (dalle 18) il preavviso delle spese fisse di domani ("📅 Domani: Affitto").
+  Si spengono una per una in Altro › Notifiche. Gli importi compaiono solo con "Mostra gli importi" acceso.
+
+PULIZIA
+- style.css riordinato senza cambiare l'aspetto: tolte 138 righe di stile scritte due volte (valeva solo l'ultima) e
+  18 regole rimaste vuote, unite 4 regole uguali una dopo l'altra, riportate 92 righe di 24 regole ripetute dentro la
+  prima con lo stesso nome, e 87 colori scritti a mano ora usano i
+  colori comuni della suite. Da 257.854 a 253.177 byte; con le regole nuove di questa versione 257.048.
+- Notifiche: il server riceve molti meno dati a ogni salvataggio (prima tutti i dati due volte, anche per un
+  preferito; ora niente se non cambiano spese o liste, e solo le parti che servono).
+- Test automatici: "node analisi/test-1.51.0.cjs" rilancia anche tutti quelli della 1.50.
+
+DA FARE SU SUPABASE (una volta sola, dal computer; l'app funziona anche senza)
+1. Funzione delle notifiche: Supabase › Edge Functions › notify-noidue › Code. Cancella tutto, incolla il contenuto di
+   supabase/functions/notify-noidue/index.ts (questa versione), poi Deploy. "Verify JWT" deve restare spento.
+2. Supabase › SQL Editor › New query: incolla supabase/notifiche_1.51.sql e premi Run. Aggiunge gli interruttori e
+   alleggerisce il trigger; non chiede password. Se dice "Non trovo la password", le notifiche non erano installate:
+   segui prima GUIDA_NOTIFICHE.txt.
+3. Controllo: fai una modifica nell'app (es. aggiungi un articolo), poi nel SQL Editor esegui
+   select status_code, created from net._http_response order by created desc limit 5;
+   deve esserci 200. Se qualcosa non va, in fondo a notifiche_1.51.sql c'è come tornare al trigger di prima.
+4. Sul telefono: Altro › Notifiche: compaiono "Preavviso delle spese fisse" e "Avviso quando una categoria passa
+   l'85% o il 100% del budget" (accesi). Il preavviso usa il giro orario del riepilogo mensile (cron_riepilogo.sql),
+   che è già installato se il riepilogo del giorno 1 ti arriva.
+5. Scontrini sull'altro telefono: in Supabase › Storage deve esserci il bucket "foto" (c'è già se le foto dei prodotti
+   compaiono su tutti e due i telefoni). Solo se manca: SQL Editor › incolla supabase/foto_scontrini.sql › Run.
+
+DA SAPERE
+- Aggiornate tutti e due i telefoni. Con un telefono alla 1.50 tutto funziona, ma non vede scontrini, Persone e
+  "chi sta facendo la spesa", e se è lui a unire i dati il riassunto degli acquisti più vecchi può restare indietro.
+
+Per aggiornare: pubblica su GitHub i file della cartella principale, poi chiudi e riapri l'app. In fondo alla Home deve comparire "Versione 1.51.0".

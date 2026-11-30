@@ -1,0 +1,30 @@
+NOI DUE 1.48.0 — 16/11/2026
+
+LISTE: TRE TIPI
+- Quando crei una lista scegli il tipo (e lo cambi quando vuoi da Modifica):
+  🛒 Spesa      i prodotti spuntati tornano da comprare quando esci dalla lista (era "lista della spesa fissa")
+  🛍️ Classica   cose da comprare una volta: spuntate vanno in "Acquistato", poi le togli
+  ✅ To-do      cose da fare: chi lo fa, scadenza, spunta "fatto"
+- Le liste esistenti prendono il tipo da sole (spesa fissa → Spesa, le altre → Classica).
+- To-do: niente prezzi, reparti, foto, preferiti, "registra come spesa" e acquisti.
+  Aggiungendo una cosa scegli "Chi lo fa" e "Scadenza" (oggi, domani, sabato, lunedì, tra una settimana o una data).
+  La lista si ordina per scadenza: In ritardo · Oggi · Domani · Questa settimana · Più avanti · Senza scadenza.
+  Le spunte salvano quando e chi l'ha fatta; "Togli" svuota le cose fatte.
+  Le cose fatte non contano negli acquisti, nei "da ricomprare" né nel resoconto del mese.
+- Home: le liste in griglia (tutte visibili, niente scorrimento di lato), "da comprare" / "da fare" / "in ritardo".
+- Pagina Liste: etichetta del tipo su ogni lista, testo non più tagliato.
+
+ALTRO
+- Nuova spesa: la categoria si sceglie dal nome (quella usata l'ultima volta con lo stesso nome, poi parole chiave:
+  aereo/hotel → Viaggi, pizza → Ristoranti, Ikea → Casa…). Prima finiva sempre in "Affitto / mutuo".
+- Statistiche: tolti i doppioni (Top 5, torta per categoria, "Chi ha pagato", Entrate/Netto); periodo sopra il grafico,
+  asse con valori tondi.
+- Saldi: riquadri con il solo nome (non più tagliati) e nota "da sempre"; ultime spese divise 5 + "Tutti i movimenti".
+- Gruppo: movimenti divisi per mese con il totale.
+- Rimborso: importo con due decimali (413,50 e non 413,5).
+- Scheda articolo: righe vuote e "Link salvati" vuoto nascosti; prezzo con due decimali.
+- Bolle: nome anche nelle bolle piccole; mese scelto sottolineato.
+
+SUPABASE (facoltativo)
+- notify-noidue: notifica "✅ Fatto" quando l'altra persona spunta una cosa da fare; il riepilogo mensile non conta le to-do.
+  Ridistribuire la funzione per averlo.

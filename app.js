@@ -2782,10 +2782,8 @@ function renderCoupleLists(){
   state.lists.forEach(l=>{
     const c=listCounts(l), k=listKind(l), info=LIST_KINDS[k], g=groupsById()[l.groupId];
     const card=document.createElement("div");
-    /* 1.57.0 — liste rifatte: riquadri grandi (icona, nome, tipo, quanto manca, anello) */
-    card.className="lv2-card lk2-"+k+(c.open?"":" empty")+(c.late?" late":""); card.setAttribute("role","button"); card.tabIndex=0;
-    card.innerHTML=`<span class="lv2-em" aria-hidden="true">${emojiIconHtml(l.emoji)}</span><span class="lv2-txt"><b class="lv2-name">${escapeHtml(l.name)}</b><span class="lv2-meta"><i class="lv2-kind">${info.emoji} ${escapeHtml(info.label)}</i>${g&&k!=="todo"?`<span class="lv2-grp">${escapeHtml(g.emoji+" "+g.name)}</span>`:""}</span><span class="lv2-sub">${escapeHtml(listSubline(l,c,{long:true}))}</span></span>${listRingHtml(c.open,c.total)}<span class="lv2-chev" aria-hidden="true">›</span>`;
-    /* (markup vecchio tolto) */
+    card.className="lv-card"+(c.open?"":" empty")+(c.late?" late":""); card.setAttribute("role","button"); card.tabIndex=0;
+    card.innerHTML=`<span class="lv-em" aria-hidden="true">${emojiIconHtml(l.emoji)}</span><span class="lv-head"><b>${escapeHtml(l.name)}</b><small><i class="lv-kind lk-${k}">${info.emoji} ${escapeHtml(info.label)}</i>${escapeHtml(listSubline(l,c,{long:true}))}${g&&k!=="todo"?` · ${escapeHtml(g.emoji+" "+g.name)}`:""}</small></span>${listRingHtml(c.open,c.total)}<span class="lv-chev" aria-hidden="true">›</span>`;
     card.setAttribute("aria-label",`${l.name} (${info.label}): ${listSubline(l,c)}`);
     card.addEventListener("click",()=>{ if(card._skipClick) return; openListDetail(l.id); });
     bindListCardMenu(card,l);
@@ -3295,7 +3293,7 @@ function openListDetail(listId){
       row.innerHTML=`<span class="list-swipe-bg" aria-hidden="true"><span>${it.done?"↩︎ Da comprare":"✓ Acquistato"}</span><span></span></span>
         <button type="button" class="list-check-btn" aria-label="${it.done?"Rimetti da comprare":"Segna come acquistato"}: ${escapeHtml(it.text)}"><span class="list-check" aria-hidden="true">${it.done?"✓":""}</span></button>
         <span class="list-thumb">${pic?`<img src="${escapeHtml(pic)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:""}</span>
-        <span class="list-text">${it.qty>1?`<b class="list-qty">${it.qty}×</b> `:""}${escapeHtml(it.text)}${fav?` <span class="list-fav" aria-label="preferito">★</span>`:""}${it.prio==="high"&&!it.done?` <span class="list-prio" aria-label="urgente">🔥</span>`:""}${who}${it.done&&it.boughtAt?`<small class="list-when">✓ ${escapeHtml(whenLabel(it.boughtAt))}</small>`:""}</span>
+        <span class="list-text"><span class="li-name">${it.qty>1?`<b class="list-qty">${it.qty}×</b> `:""}${escapeHtml(it.text)}${fav?` <span class="list-fav" aria-label="preferito">★</span>`:""}${it.prio==="high"&&!it.done?` <span class="list-prio" aria-label="urgente">🔥</span>`:""}</span>${who||(it.done&&it.boughtAt)?`<span class="li-sub">${who}${it.done&&it.boughtAt?`<small class="list-when">✓ ${escapeHtml(whenLabel(it.boughtAt))}</small>`:""}</span>`:""}</span>
         <span class="list-price">${it.price?(balancesHidden?"••••":fmt(it.price*(it.qty||1))):""}</span>
         <button type="button" class="list-del" aria-label="Dettagli di ${escapeHtml(it.text)}">›</button>`;
       if(TD){

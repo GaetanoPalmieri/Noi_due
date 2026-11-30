@@ -1,0 +1,10 @@
+NOI DUE 1.57.0 — 30/11/2026
+
+Liste
+- In cima le vostre liste, poi Dieta e ricette, poi il resto.
+- Liste rifatte: riquadri grandi con icona, nome, tipo, gruppo, quanto manca e anello colorato per tipo
+  (Spesa giallo, Classica blu, To-do verde, rosso se c'è qualcosa in ritardo).
+- "Chi ha preso cosa" e "Ultimi 7 giorni: cose fatte" in fondo, chiusi: si aprono con la freccia (si ricorda).
+- Dentro una lista: righe dei prodotti e delle cose da fare più grandi (testo, pallino, foto, prezzo).
+
+Per aggiornare: pubblica su GitHub i file della cartella principale, poi chiudi e riapri l'app. In fondo alla Home deve comparire "Versione 1.57.0".

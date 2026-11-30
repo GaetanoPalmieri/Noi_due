@@ -2782,8 +2782,10 @@ function renderCoupleLists(){
   state.lists.forEach(l=>{
     const c=listCounts(l), k=listKind(l), info=LIST_KINDS[k], g=groupsById()[l.groupId];
     const card=document.createElement("div");
-    card.className="lv-card"+(c.open?"":" empty")+(c.late?" late":""); card.setAttribute("role","button"); card.tabIndex=0;
-    card.innerHTML=`<span class="lv-em" aria-hidden="true">${emojiIconHtml(l.emoji)}</span><span class="lv-head"><b>${escapeHtml(l.name)}</b><small><i class="lv-kind lk-${k}">${info.emoji} ${escapeHtml(info.label)}</i>${escapeHtml(listSubline(l,c,{long:true}))}${g&&k!=="todo"?` · ${escapeHtml(g.emoji+" "+g.name)}`:""}</small></span>${listRingHtml(c.open,c.total)}<span class="lv-chev" aria-hidden="true">›</span>`;
+    /* 1.57.0 — liste rifatte: riquadri grandi (icona, nome, tipo, quanto manca, anello) */
+    card.className="lv2-card lk2-"+k+(c.open?"":" empty")+(c.late?" late":""); card.setAttribute("role","button"); card.tabIndex=0;
+    card.innerHTML=`<span class="lv2-em" aria-hidden="true">${emojiIconHtml(l.emoji)}</span><span class="lv2-txt"><b class="lv2-name">${escapeHtml(l.name)}</b><span class="lv2-meta"><i class="lv2-kind">${info.emoji} ${escapeHtml(info.label)}</i>${g&&k!=="todo"?`<span class="lv2-grp">${escapeHtml(g.emoji+" "+g.name)}</span>`:""}</span><span class="lv2-sub">${escapeHtml(listSubline(l,c,{long:true}))}</span></span>${listRingHtml(c.open,c.total)}<span class="lv2-chev" aria-hidden="true">›</span>`;
+    /* (markup vecchio tolto) */
     card.setAttribute("aria-label",`${l.name} (${info.label}): ${listSubline(l,c)}`);
     card.addEventListener("click",()=>{ if(card._skipClick) return; openListDetail(l.id); });
     bindListCardMenu(card,l);
@@ -2795,8 +2797,22 @@ function renderCoupleLists(){
     hint.innerHTML="<b>Tutto a posto</b>";
     box.appendChild(hint);
   }
-  renderListsMonth(box);
+  /* 1.57.0 — resoconti in fondo alla pagina (dopo Dieta e ricette), chiusi */
+  const extra=document.getElementById("listsExtra")||box;
+  renderListsMonth(extra);
   renderTodoWeek();
+}
+/* 1.57.0 — riquadro che si apre e chiude con la freccia (chiuso di base, si ricorda sul telefono) */
+function lmFold(el,key){
+  if(!el||el.hidden) return;
+  let st={}; try{ st=JSON.parse(localStorage.getItem("noidue_lm_open")||"{}")||{}; }catch(e){}
+  const head=el.querySelector(".lm-head"); if(!head) return;
+  el.classList.add("lm-fold"); el.classList.toggle("open",!!st[key]);
+  if(!head.querySelector(".lm-chev")){ const b=document.createElement("span"); b.className="lm-chev"; b.setAttribute("aria-hidden","true"); b.innerHTML='<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg>'; head.appendChild(b); }
+  head.setAttribute("role","button"); head.tabIndex=0; head.setAttribute("aria-expanded",String(!!st[key]));
+  head.onclick=()=>{ const on=!el.classList.contains("open"); el.classList.toggle("open",on); head.setAttribute("aria-expanded",String(on));
+    let s={}; try{ s=JSON.parse(localStorage.getItem("noidue_lm_open")||"{}")||{}; }catch(e){} if(on) s[key]=1; else delete s[key]; try{ localStorage.setItem("noidue_lm_open",JSON.stringify(s)); }catch(e){} };
+  head.onkeydown=e=>{ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); head.onclick(); } };
 }
 /* v1.49.0 — Ultimi 7 giorni: chi ha fatto cosa nelle liste To-do. */
 function renderTodoWeek(){
@@ -2814,6 +2830,7 @@ function renderTodoWeek(){
     <div class="lm-bar" aria-hidden="true">${bar}</div>
     <div class="lm-people">${["a","b"].map(k=>`<span><i style="background:${safeColor(personColor(k))}"></i>${escapeHtml(personName(k))} <b>${per[k]||0}</b></span>`).join("")}</div>
     <div class="lm-top">${last.map(e=>`<span class="lm-chip">${escapeHtml(e.text)}</span>`).join("")}</div>`;
+  lmFold(el,"week");
 }
 /* v1.50.0 — L'ora degli acquisti è salvata in UTC: il mese si calcola con l'ora del telefono
    (prima gli acquisti tra mezzanotte e l'una del giorno 1 finivano nel mese precedente). */
@@ -2879,7 +2896,7 @@ function productMonths(key,n=12){
 /* v1.21.0 — Resoconto del mese: chi ha preso cosa (dagli acquisti segnati nelle liste). */
 function renderListsMonth(after){
   let el=document.getElementById("listsMonth");
-  if(!el){ el=document.createElement("section"); el.id="listsMonth"; el.className="lm-card"; after.after(el); }
+  if(!el){ el=document.createElement("section"); el.id="listsMonth"; el.className="lm-card"; if(after.id==="listsExtra") after.prepend(el); else after.after(el); }
   const now=new Date(), key=`${now.getFullYear()}-${pad2(now.getMonth()+1)}`;
   const all=state.lists.filter(l=>!isTodoList(l)).flatMap(l=>(l.purchases||[]).filter(p=>localMonthKey(p.at)===key).map(p=>({...p,list:l})));
   if(!all.length){ el.hidden=true; return; }
@@ -2896,6 +2913,7 @@ function renderListsMonth(after){
   // v1.29.0 — tocchi un prodotto: chi l'ha preso, quando e da quale lista, con 🗑 per eliminarlo.
   el.querySelectorAll("[data-lm-key]").forEach(b=>b.addEventListener("click",()=>openPurchaseProduct(b.dataset.lmKey)));
   el.querySelector("[data-lm-all]")?.addEventListener("click",()=>openPurchasesMonth());
+  lmFold(el,"month");
 }
 /* ---------- v1.29.0 — Dettaglio "chi ha preso cosa" con eliminazione ---------- */
 function monthPurchases(){

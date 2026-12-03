@@ -804,9 +804,43 @@ function coupleBalance(){
 }
 /* 1.56.0 — "chi deve a chi" in una riga, per l'avviso dopo un movimento */
 function balanceLine(){
-  const b=coupleBalance(); if(Math.abs(b)<0.005) return "⚖️ Siete in pari";
-  const d=b>0?"b":"a";
-  return `⚖️ ${personName(d)} deve ${balancesHidden?"••••":fmt(Math.abs(b))} a ${personName(otherPerson(d))}`;
+  return `⚖️ ${oweInfo(coupleBalance()).text}`;
+}
+/* 1.59.0 — chi deve cosa, detto dal punto di vista di chi usa il telefono ("Ilaria ti deve 24,51 €",
+   "Devi 2,47 € a Ilaria"). Se il telefono non sa chi sei, usa i due nomi. v>0: la persona 2 deve alla 1. */
+function oweInfo(v,{future=false}={}){
+  const a=Math.abs(Number(v)||0), amt=balancesHidden?"••••":fmt(a);
+  if(a<0.005) return {even:true,tone:"even",label:"Siete in pari",amt:"",text:"Siete in pari"};
+  const me=myPerson(), debtor=v>0?"b":"a", creditor=otherPerson(debtor);
+  const deve=future?"dovrà":"deve", devi=future?"Dovrai":"Devi";
+  if(me===creditor) return {debtor,creditor,tone:"in",label:`${personName(debtor)} ti ${deve}`,amt,text:`${personName(debtor)} ti ${deve} ${amt}`};
+  if(me===debtor) return {debtor,creditor,tone:"out",label:`${devi} a ${personName(creditor)}`,amt,text:`${devi} ${amt} a ${personName(creditor)}`};
+  return {debtor,creditor,tone:"in",label:`${personName(debtor)} ${deve} a ${personName(creditor)}`,amt,text:`${personName(debtor)} ${deve} ${amt} a ${personName(creditor)}`};
+}
+/* "te" / "tu" quando la persona è chi usa il telefono */
+function whoName(k,{obj=false}={}){ return k===myPerson()?(obj?"te":"tu"):personName(k); }
+/* Effetto di un movimento sul saldo tra voi, per le righe: null se non lo cambia. */
+function txEffect(t){
+  const v=txDebt(t); if(Math.abs(v)<0.005) return null;
+  const today=todayISO(), fut=t.date>today;
+  if(t.type==="transfer"){
+    const from=accOwner(t.accountId), to=accOwner(t.toAccountId), me=myPerson(), amt=balancesHidden?"••••":fmt(Number(t.amount)||0);
+    if(from===me) return {tone:"settle",label:`Hai ridato a ${personName(to)}`,amt,text:`Hai ridato ${amt} a ${personName(to)}`};
+    if(to===me) return {tone:"settle",label:`${personName(from)} ti ha ridato`,amt,text:`${personName(from)} ti ha ridato ${amt}`};
+    return {tone:"settle",label:`${personName(from)} ha ridato a ${personName(to)}`,amt,text:`${personName(from)} ha ridato ${amt} a ${personName(to)}`};
+  }
+  return oweInfo(v,{future:fut});
+}
+/* Come è divisa una spesa, in parole: "a metà", "tutta di Ilaria", "60% Gaetano · 40% Ilaria" */
+function splitWords(t){
+  if(t.type==="transfer") return "rimborso";
+  const owner=accOwner(t.accountId);
+  if(owner!=="a"&&owner!=="b") return "dalla cassa comune";
+  const mode=t.split?.mode || defaultSplitFor(t.type,t.groupId);
+  if(mode==="half") return "a metà";
+  if(mode==="pct"){const p=Math.round(Number(t.split?.pctA ?? 50));return `${p}% ${personName("a")} · ${100-p}% ${personName("b")}`;}
+  if(mode==="other"){ const o=otherPerson(owner); return o===myPerson()?"tutta tua":`tutta di ${personName(o)}`; }
+  return owner===myPerson()?"solo tua":`solo di ${personName(owner)}`;
 }
 /* Quota di un movimento in un gruppo. Un rimborso "di tutti i gruppi" porta in settleAlloc
    la parte assegnata a ciascun gruppo (la somma è uguale al rimborso). */
@@ -827,9 +861,7 @@ function groupBalance(gid){
   return Math.round(state.transactions.filter(t=>t.date<=today).reduce((s,t)=>s+txDebtIn(t,gid),0)*100)/100;
 }
 function debtSentence(v,{future=false}={}){
-  if(Math.abs(v)<0.005) return "Siete in pari";
-  const debtor=v>0?"b":"a", creditor=otherPerson(debtor);
-  return `${personName(debtor)} ${future?"dovrà":"deve"} ${fmt(Math.abs(v))} a ${personName(creditor)}`;
+  return oweInfo(v,{future}).text;
 }
 function splitLabel(t){
   if(t.type==="transfer"||t.isBalanceAdjustment) return "";
@@ -838,8 +870,8 @@ function splitLabel(t){
   const mode=t.split?.mode || defaultSplitFor(t.type,t.groupId);
   if(mode==="half") return "a metà";
   if(mode==="pct"){const p=Math.round(Number(t.split?.pctA ?? 50));return `${p}/${100-p}`;}
-  if(mode==="other") return `per ${personName(otherPerson(owner))}`;
-  return "personale";
+  if(mode==="other") return `tutta di ${personName(otherPerson(owner))}`;
+  return `solo di ${personName(owner)}`;
 }
 function coupleMonthStats(y,m,gid=null){
   const prefix=y==null?"":`${y}-${pad2(m+1)}`; // y nullo = tutti i movimenti
@@ -856,15 +888,20 @@ function coupleMonthStats(y,m,gid=null){
   });
   return out;
 }
-/* Campi "Gruppo" e "Come dividere" riutilizzati da movimento, ricorrente, pianificato e trasferimento. */
-function mountSplitPicker(node, afterRow, {account, toAccount=()=>null, type, amount, initial, initialGroup=null}){
+/* Campi "Gruppo" e "Come dividere" riutilizzati da movimento, ricorrente, pianificato e trasferimento.
+   1.59.0 — Con setAccount (movimento e ricorrente) chi ha pagato e come si divide diventano UNA domanda sola,
+   "Chi ha pagato e per chi?", con le scelte scritte per intero e la frase su chi deve cosa subito sotto.
+   I dati restano quelli di prima: il conto di chi paga (accountId) + split {mode, pctA}. */
+function mountSplitPicker(node, afterRow, {account, toAccount=()=>null, type, amount, initial, initialGroup=null, setAccount=null, accRow=null, onAccount=null}){
+  const unified=typeof setAccount==="function";
   const row=document.createElement("div");
-  row.className="field-row split-field";
+  row.className="field-row split-field"+(unified?" nd-who-field":"");
   row.innerHTML=`<label class="grp-lbl">Gruppo <button type="button" class="nd-info" data-nd-info="gruppo" aria-label="A cosa serve il gruppo">i</button></label><div class="chip-row group-chips"></div>
-    <label class="split-lbl">Come dividere <button type="button" class="nd-info" data-nd-info="dividi" aria-label="Come funziona la divisione">i</button></label><div class="chip-row split-chips"></div>
-    <div class="split-custom" hidden><span class="sc-a"></span><input type="range" min="0" max="100" step="5" aria-label="Percentuale a carico della persona 1"><span class="sc-b"></span></div>
+    <label class="split-lbl">${unified?"Chi ha pagato e per chi?":"Come dividere"} <button type="button" class="nd-info" data-nd-info="dividi" aria-label="Come funziona la divisione">i</button></label><div class="chip-row split-chips"></div>
+    <div class="split-custom" hidden>${unified?`<div class="ndp-payer"></div>`:""}<div class="ndp-range"><span class="sc-a"></span><input type="range" min="0" max="100" step="5" aria-label="Percentuale a carico della persona 1"><span class="sc-b"></span></div></div>
     <p class="field-hint split-hint"></p>`;
   afterRow.after(row);
+  if(unified) row.append(row.querySelector(".grp-lbl"),row.querySelector(".group-chips")); // prima chi paga, poi il gruppo
   let mode=initial?.mode || null;
   let groupId=state.groups.some(g=>g.id===initialGroup)?initialGroup:defaultGroupId();
   const chips=row.querySelector(".split-chips"), custom=row.querySelector(".split-custom"), range=custom.querySelector("input"), hint=row.querySelector(".split-hint"), label=row.querySelector(".split-lbl");
@@ -877,18 +914,72 @@ function mountSplitPicker(node, afterRow, {account, toAccount=()=>null, type, am
     gChips.innerHTML=state.groups.map(g=>`<button type="button" class="chip${g.id===groupId?" active":""}" data-group="${escapeHtml(g.id)}"><span class="em">${escapeHtml(g.emoji)}</span>${escapeHtml(g.name)}</button>`).join("");
     gChips.querySelectorAll("[data-group]").forEach(b=>b.addEventListener("click",e=>{e.stopPropagation();groupId=b.dataset.group;refresh();}));
   }
+  const accFor=k=>state.accounts.find(x=>x.owner===k)?.id||null;
+  function paintHint(t){
+    const amt=amount();
+    const v=txDebt({type:t,amount:amt||0,accountId:account(),split:get(),groupId});
+    hint.classList.remove("nd-tone-in","nd-tone-out","nd-tone-even","ndp-hint");
+    if(!unified){
+      hint.textContent=amt>0 ? (Math.abs(v)<0.005 ? (t==="income"?"Entrata personale: non cambia il saldo tra voi.":"Spesa personale: non cambia il saldo tra voi.") : debtSentence(v,{future:true})+".") : "";
+      return;
+    }
+    hint.classList.add("ndp-hint");
+    const owner=accOwner(account());
+    if(owner!=="a"&&owner!=="b"){ hint.classList.add("nd-tone-even"); hint.textContent="➜ Dalla cassa comune: non cambia il saldo tra voi."; return; }
+    if(!(amt>0)){ hint.classList.add("nd-tone-even"); hint.textContent="➜ Scrivi l'importo per vedere chi deve cosa."; return; }
+    if(Math.abs(v)<0.005){ hint.classList.add("nd-tone-even"); hint.textContent="➜ Non cambia il saldo tra voi."; return; }
+    const o=oweInfo(v,{future:true}); hint.classList.add("nd-tone-"+o.tone); hint.textContent=`➜ ${o.text}`;
+  }
+  function refreshUnified(t){
+    const me=myPerson(), first=me||"a", second=otherPerson(first), owner=accOwner(account());
+    const inc=t==="income", nm=k=>personName(k);
+    if(accRow) accRow.hidden=true;
+    label.hidden=false; chips.hidden=false;
+    const cur=(owner==="a"||owner==="b")?(mode||defaultSplitFor(t,groupId)):null;
+    const head=k=>k===me?(inc?"L'ho ricevuta io":"Ho pagato io"):(inc?`L'ha ricevuta ${nm(k)}`:`Ha pagato ${nm(k)}`);
+    const optLabel=(k,m)=>{ const o=otherPerson(k);
+      if(m==="half") return inc?"Di tutti e due":"A metà";
+      if(m==="other") return o===me?"Tutta mia":`Tutta di ${nm(o)}`;
+      return k===me?"Solo mia":me?"Solo sua":`Solo di ${nm(k)}`; };
+    const sub=(k,m)=>{ const o=otherPerson(k);
+      if(m==="half") return inc?"metà a testa":"ognuno la sua metà";
+      if(m==="other") return o===me?"la paghi tu":`${nm(o)} la ripaga tutta`;
+      return "non si divide"; };
+    const col=k=>`<div class="ndp-col" style="--pc:${safeColor(personColor(k))}"><p class="ndp-head"><i></i>${escapeHtml(head(k))}</p>
+      ${["half","other","personal"].map(m=>`<button type="button" class="ndp-opt${owner===k&&cur===m?" active":""}" data-pay="${k}" data-split="${m}"><b>${escapeHtml(optLabel(k,m))}</b><small>${escapeHtml(sub(k,m))}</small></button>`).join("")}</div>`;
+    const hasJoint=!!accFor("joint");
+    chips.className="chip-row split-chips ndp-grid";
+    chips.innerHTML=col(first)+col(second)
+      +(hasJoint?`<button type="button" class="ndp-opt ndp-wide${owner!=="a"&&owner!=="b"?" active":""}" data-pay="joint"><b>💰 Cassa comune</b><small>pagata con i soldi di tutti e due</small></button>`:"")
+      +`<button type="button" class="ndp-opt ndp-wide ndp-pct${cur==="pct"?" active":""}" data-pay="${owner==="a"||owner==="b"?owner:first}" data-split="pct"><b>Altra divisione (%)</b><small>${cur==="pct"?`${nm("a")} ${range.value}% · ${nm("b")} ${100-Number(range.value)}%`:"es. 60% e 40%"}</small></button>`;
+    chips.querySelectorAll("[data-pay]").forEach(b=>b.addEventListener("click",e=>{ e.stopPropagation();
+      const id=accFor(b.dataset.pay); if(id){ setAccount(id); onAccount&&onAccount(); }
+      if(b.dataset.split) mode=b.dataset.split; refresh(); }));
+    custom.hidden=cur!=="pct";
+    if(cur==="pct"){
+      const pay=custom.querySelector(".ndp-payer");
+      pay.innerHTML=`<span>${inc?"L'ha ricevuta":"Ha pagato"}</span>`+[first,second].map(k=>`<button type="button" class="chip${owner===k?" active":""}" data-pp="${k}">${escapeHtml(k===me?"Io":nm(k))}</button>`).join("");
+      pay.querySelectorAll("[data-pp]").forEach(b=>b.addEventListener("click",e=>{ e.stopPropagation(); const id=accFor(b.dataset.pp); if(id){ setAccount(id); onAccount&&onAccount(); } refresh(); }));
+      custom.querySelector(".sc-a").textContent=`${nm("a")} ${range.value}%`;
+      custom.querySelector(".sc-b").textContent=`${100-Number(range.value)}% ${nm("b")}`;
+    }
+    paintHint(t);
+  }
   function refresh(){
     const t=type(), owner=accOwner(account());
     row.hidden=false; label.hidden=false; chips.hidden=false;
     if(t==="transfer"){
+      if(accRow) accRow.hidden=false;
       const to=toAccount()?accOwner(toAccount()):null;
       chips.hidden=true; custom.hidden=true; label.hidden=true;
       const settle=to && (owner==="a"||owner==="b") && (to==="a"||to==="b") && owner!==to;
       renderGroups(!!settle);
+      hint.classList.remove("ndp-hint","nd-tone-in","nd-tone-out","nd-tone-even");
       hint.textContent=settle?`🤝 Conta come rimborso nel gruppo scelto: ${personName(owner)} dà a ${personName(to)}.`:"";
       row.hidden=!settle; return;
     }
     renderGroups(true);
+    if(unified) return refreshUnified(t);
     if(owner!=="a"&&owner!=="b"){
       chips.hidden=true; custom.hidden=true; label.hidden=true;
       hint.textContent="Dalla cassa comune: non cambia il saldo tra voi."; return;
@@ -900,9 +991,7 @@ function mountSplitPicker(node, afterRow, {account, toAccount=()=>null, type, am
     custom.hidden=cur!=="pct";
     custom.querySelector(".sc-a").textContent=`${personName("a")} ${range.value}%`;
     custom.querySelector(".sc-b").textContent=`${100-Number(range.value)}% ${personName("b")}`;
-    const amt=amount();
-    const v=txDebt({type:t,amount:amt||0,accountId:account(),split:get(),groupId});
-    hint.textContent=amt>0 ? (Math.abs(v)<0.005 ? (t==="income"?"Entrata personale: non cambia il saldo tra voi.":"Spesa personale: non cambia il saldo tra voi.") : debtSentence(v,{future:true})+".") : "";
+    paintHint(t);
   }
   range.addEventListener("input",refresh);
   node.addEventListener("click",()=>setTimeout(refresh,0));
@@ -1551,11 +1640,13 @@ function renderTxRows(container, list, {paidLabel=false}={}){
         : "";
     const title = settle ? `${personName(accOwner(t.accountId))} → ${personName(accOwner(t.toAccountId))}` : isTransfer ? `${accLabel(acc)} → ${accLabel(destination)}` : (t.name || t.note || cat.name);
     const sLabel = splitLabel(t) ? `${groupsById()[groupOf(t)]?.emoji||""} ${splitLabel(t)}`.trim() : "";
-    const metaParts=isTransfer
+    let metaParts=isTransfer
       // v1.50.0 — "Rimborso tra voi" e il gruppo in due pezzi: vanno a capo come le altre righe invece di tagliare il gruppo
       ? (settle?`<span>Rimborso tra voi</span><span class="mv-sep" aria-hidden="true">·</span><span>${t.settleAlloc?"tutti i gruppi":escapeHtml(groupLabel(groupOf(t)))}</span>`:`<span>${t.atm?"Prelievo ATM":"Trasferimento"}</span>`)
 
       : `<span>${hlText(cat.name)}</span><span class="mv-sep" aria-hidden="true">·</span><span class="mv-acc mv-payer"><i class="mv-dot" style="background:${safeColor(personColor(acc.owner||"joint"))}" aria-hidden="true"></i>${hlText(accLabel(acc))}</span>${sLabel?`<span class="mv-sep" aria-hidden="true">·</span><span class="mv-split">${escapeHtml(sLabel)}</span>`:""}`;
+    const eff = !t.isBalanceAdjustment ? txEffect(t) : null; // 1.59.0 — chi deve cosa, in ogni riga
+    if(eff) metaParts += `<span class="mv-owe nd-tone-${eff.tone}">${escapeHtml(eff.text)}</span>`;
     const listBadge = (t.listId ? `<span class="mv-list-badge" title="Spesa registrata dalla lista ${escapeHtml(state.lists.find(x=>x.id===t.listId)?.name||"")}" aria-label="Dalla lista">🛒</span>` : "")
       + (t.receipt ? `<span class="mv-list-badge" aria-label="Con lo scontrino">🧾</span>` : ""); // v1.51.0 — F8
     row.innerHTML = movementRowHtml({emoji:cat.emoji,color:cat.color,title,badges:statusBadge,meta:listBadge+metaParts,
@@ -2617,7 +2708,7 @@ function coupleDetailRows(t){
   return `<div class="tx-detail-row"><span class="k">Gruppo</span><span class="v">${escapeHtml(groupLabel(groupOf(t)))}</span></div>
     <div class="tx-detail-row"><span class="k">${t.type==="income"?"Ricevuto da":"Pagato da"}</span><span class="v">${escapeHtml(payer)}</span></div>
     <div class="tx-detail-row"><span class="k">Divisione</span><span class="v">${escapeHtml(splitLabel(t))}</span></div>
-    ${Math.abs(v)>=0.005?`<div class="tx-detail-row"><span class="k">Effetto</span><span class="v">${escapeHtml(debtSentence(v))}</span></div>`:""}`;
+    ${Math.abs(v)>=0.005?`<div class="tx-detail-row"><span class="k">Effetto sul saldo</span><span class="v">${escapeHtml(txEffect(t)?.text||debtSentence(v))}</span></div>`:""}`;
 }
 function paintAvatar(el,k){ if(!el) return; el.textContent=personInitial(k); el.style.background=personColor(k); }
 function renderCoupleStrip(){
@@ -2642,22 +2733,20 @@ function renderCouple(){
   paintAvatar(document.getElementById("coupleAvB"),"b");
   view.style.setProperty("--ca",personColor("a"));
   view.style.setProperty("--cb",personColor("b"));
-  document.getElementById("coupleNameA").textContent=personName("a");
-  document.getElementById("coupleNameB").textContent=personName("b");
   const who=document.getElementById("coupleWho"), amount=document.getElementById("coupleAmount");
-  if(Math.abs(bal)<0.005){ who.textContent="Siete in pari"; amount.textContent=balancesHidden?"••••":fmt(0); amount.style.color="var(--ink)"; }
-  else{
-    const debtor=bal>0?"b":"a";
-    who.textContent=`${personName(debtor)} deve a ${personName(otherPerson(debtor))}`;
-    amount.textContent=balancesHidden?"••••":fmt(Math.abs(bal));
-    amount.style.color=personColor(otherPerson(debtor));
-  }
+  const o=oweInfo(bal);
+  who.textContent=o.label;
+  amount.textContent=o.even?(balancesHidden?"••••":fmt(0)):o.amt;
+  amount.classList.remove("nd-tone-in","nd-tone-out","nd-tone-even"); amount.classList.add("nd-tone-"+o.tone); amount.style.color="";
   setEyeIcon(document.getElementById("toggleCoupleBalance"),balancesHidden);
-  // Il nodo della fune si sposta verso chi deve ricevere: più è grande il debito, più si sposta.
-  const spent=state.transactions.filter(t=>t.type==="expense"&&!t.isBalanceAdjustment).reduce((s,t)=>s+t.amount,0);
-  const scale=Math.max(spent*0.15,50);
-  const shift=Math.max(-40,Math.min(40,bal/scale*40));
-  document.getElementById("coupleKnot").style.left=(50-shift)+"%";
+  { const settlesAll=state.transactions.filter(isCoupleSettle).sort((a,b)=>b.date.localeCompare(a.date));
+    const nShared=state.transactions.filter(t=>t.type!=="transfer"&&t.date<=todayISO()&&Math.abs(txDebt(t))>=0.005).length;
+    const last=settlesAll[0]?`ultimo rimborso il ${settlesAll[0].date.split("-").reverse().join("/")}`:"nessun rimborso finora";
+    const ex=document.getElementById("coupleExplain");
+    if(ex) ex.textContent=o.even?`Nessuno deve niente · ${last}`:`Somma di ${nShared} ${nShared===1?"spesa divisa":"spese divise"} e dei rimborsi · ${last}`;
+    const sb=document.getElementById("settleBtn");
+    if(sb){ const me=myPerson();
+      sb.textContent=o.even?"🤝 Registra un rimborso":me===o.creditor?`🤝 ${personName(o.debtor)} mi ha ridato i soldi`:me===o.debtor?`🤝 Ho ridato i soldi a ${personName(o.creditor)}`:`🤝 ${personName(o.debtor)} ha ridato i soldi`; } }
   // v1.49.0 — avviso quando il debito supera la soglia scelta
   { const T=Number(state.couple.settleAlert)||0, msg=document.getElementById("settleAlertMsg"), btn=document.getElementById("settleAlertBtn");
     const eur=v=>fmt(v).replace(/,00(?=\s?€)/,"");
@@ -2679,16 +2768,10 @@ function renderCouple(){
       +bar(`Quota di ${personName("b")}`,st.quota.b,personColor("b"))+bar(`Pagato da ${personName("b")}`,st.paid.b,personColor("b"),true)
       +`<p class="field-hint cs-note">Spese personali, senza la cassa comune.</p>`
     : `<p class="empty-hint">Nessuna spesa pagata da uno dei due.</p>`;
-  const shared=st.shared.slice().sort((a,b)=>b.date.localeCompare(a.date)||String(b.id).localeCompare(String(a.id))).slice(0,5);
-  renderTxRows(document.getElementById("coupleSharedTx"),shared);
-  document.getElementById("coupleSharedEmpty").hidden=shared.length>0;
-  const settles=state.transactions.filter(isCoupleSettle).sort((a,b)=>b.date.localeCompare(a.date)).slice(0,10);
-  { const s=(id,t)=>{ const e=document.getElementById(id); if(e) e.textContent=t; }, ns=state.transactions.filter(isCoupleSettle).length;
-    s("accGruppiSum",`${state.groups.length} ${state.groups.length===1?"gruppo":"gruppi"}`);
-    s("accSempreSum",`${personName("a")} ${show(st.paid.a)} · ${personName("b")} ${show(st.paid.b)} · Comune ${show(st.paid.joint)}`);
-    s("accRimborsiSum",ns?`${ns} ${ns===1?"rimborso":"rimborsi"} · ultimo il ${settles[0].date.split("-").reverse().join("/")}`:"Nessun rimborso"); }
-  renderTxRows(document.getElementById("coupleSettleTx"),settles);
-  document.getElementById("coupleSettleEmpty").hidden=settles.length>0;
+  { const s=(id,t)=>{ const e=document.getElementById(id); if(e) e.textContent=t; };
+    s("accGruppiSum",oweInfo(bal).text);
+    s("accSempreSum",`${personName("a")} ${show(st.paid.a)} · ${personName("b")} ${show(st.paid.b)} · Comune ${show(st.paid.joint)}`); }
+  renderCoupleWhy();
   renderCoupleGroups();
   renderFixedExpenses();
   renderCoupleLists();
@@ -3949,30 +4032,54 @@ function openListForm(listId=null){
   });
 }
 function renderCoupleGroups(){
-  /* 1.56.0 — griglia: una riga per gruppo e due colonne (quanto deve ciascuno), con il totale in fondo */
+  /* 1.59.0 — una riga per gruppo con la sua frase ("Ilaria ti deve 47,62 €") e in fondo il totale, che è quello in alto */
   const box=document.getElementById("coupleGroups");
   if(!box) return;
   const H=balancesHidden, m=v=>H?"••••":fmt(v), esc=escapeHtml;
-  const col=k=>safeColor(personColor(k));
-  let totA=0, totB=0;
+  const dir=new Set();
   const rows=state.groups.map(g=>{
-    const bal=groupBalance(g.id), sp=coupleMonthStats(null,null,g.id), spent=sp.paid.a+sp.paid.b+sp.paid.joint;
-    const owA=bal<-0.004?-bal:0, owB=bal>0.004?bal:0; totA+=owA; totB+=owB;
-    const cell=(v,k)=>`<span class="gg-cell${v>0?" on":""}"${v>0?` style="--pc:${col(k)}"`:""}>${v>0?m(v):"—"}</span>`;
-    return `<button type="button" class="gg-row${spent<0.005&&!owA&&!owB?" empty":""}" data-group="${esc(String(g.id))}">
-      <span class="gg-name"><span class="gg-ic" aria-hidden="true">${emojiIconHtml(g.emoji)}</span><span><b>${esc(g.name)}</b><small>${m(spent)} spesi</small></span></span>
-      ${cell(owA,"a")}${cell(owB,"b")}<span class="chev" aria-hidden="true">›</span></button>`;
+    const bal=groupBalance(g.id), sp=coupleMonthStats(null,null,g.id), spent=sp.paid.a+sp.paid.b+sp.paid.joint, o=oweInfo(bal);
+    if(!o.even) dir.add(o.debtor);
+    return `<button type="button" class="ndg-row${o.even?" even":""}" data-group="${esc(String(g.id))}">
+      <span class="ndg-ic" aria-hidden="true">${emojiIconHtml(g.emoji)}</span>
+      <span class="ndg-main"><b>${esc(g.name)}</b><small>${m(spent)} spesi</small></span>
+      <span class="ndg-owe nd-tone-${o.tone}">${o.even?"<em>in pari</em>":`<small>${esc(o.label)}</small><strong>${esc(o.amt)}</strong>`}</span>
+      <span class="chev" aria-hidden="true">›</span></button>`;
   }).join("");
-  const net=totB-totA, d=net>0?"b":"a";
-  const netTxt=Math.abs(net)<0.005?"Siete in pari":`${esc(personName(d))} deve ${m(Math.abs(net))} a ${esc(personName(otherPerson(d)))}`;
-  box.innerHTML=`<div class="gg-grid" role="table" aria-label="Quanto si deve per gruppo">
-    <div class="gg-head" role="row"><span>Gruppo</span><span style="--pc:${col("a")}"><em><i></i>${esc(personName("a"))}</em><small>deve</small></span><span style="--pc:${col("b")}"><em><i></i>${esc(personName("b"))}</em><small>deve</small></span><span></span></div>
-    ${rows}
-    <div class="gg-total" role="row"><span>Totale</span><span class="gg-cell${totA>0.004?" on":""}" style="--pc:${col("a")}">${totA>0.004?m(totA):"—"}</span><span class="gg-cell${totB>0.004?" on":""}" style="--pc:${col("b")}">${totB>0.004?m(totB):"—"}</span><span></span></div>
-    <p class="gg-net${Math.abs(net)<0.005?" even":""}"${Math.abs(net)<0.005?"":` style="--pc:${col(otherPerson(d))}"`}>⚖️ ${netTxt}</p>
-  </div>`;
+  const t=oweInfo(coupleBalance());
+  box.innerHTML=`<div class="ndg-list">${rows}</div>
+    <div class="ndg-total"><span>In tutto</span><span class="ndg-owe nd-tone-${t.tone}">${t.even?"<em>Siete in pari</em>":`<small>${esc(t.label)}</small><strong>${esc(t.amt)}</strong>`}</span></div>
+    ${dir.size>1?`<p class="field-hint ndg-note">I gruppi si compensano: quello che uno deve in un gruppo si toglie da quello che l'altro deve in un altro. Il totale è la cifra in alto.</p>`:""}`;
   box.querySelectorAll("[data-group]").forEach(b=>b.addEventListener("click",()=>{ const g=state.groups.find(x=>String(x.id)===b.dataset.group); if(g) openGroupDetail(g.id); }));
 }
+/* 1.59.0 — Saldi › Da dove viene: le spese divise e i rimborsi più recenti, con quanto ha spostato il saldo ciascuno */
+let ndWhyLimit=8;
+function ndWhyRowHtml(t){
+  const esc=escapeHtml, cats=categoriesById(), e=txEffect(t), isT=t.type==="transfer";
+  const cat=isT?{emoji:"🤝",color:"#E8A33D"}:(cats[t.categoryId]||{emoji:"❔",color:"#999"});
+  const owner=accOwner(t.accountId);
+  const title=isT?"Rimborso":(t.name||t.note||cat.name||"Spesa");
+  const d=t.date.split("-"), when=`${Number(d[2])} ${(MESI[Number(d[1])-1]||"").slice(0,3).toLowerCase()}`;
+  const meta=isT?[when,t.settleAlloc?"tutti i gruppi":groupLabel(groupOf(t))]
+    :[`${balancesHidden?"••••":fmt(t.amount)} ${t.type==="income"?"ricevuti":"pagati"} da ${whoName(owner,{obj:true})}`,splitWords(t)];
+  return `<button type="button" class="ndw-row" data-tx="${esc(String(t.id))}">
+    <span class="ndw-ic" style="--c:${safeColor(cat.color)}" aria-hidden="true">${emojiIconHtml(cat.emoji)}</span>
+    <span class="ndw-main"><b>${esc(title)}<i class="ndw-date">${esc(when)}</i></b><small>${meta.map(esc).join(" · ")}</small></span>
+    <span class="ndw-eff nd-tone-${e?e.tone:"even"}"><small>${esc(e?e.label:"")}</small><strong>${esc(e?e.amt:"")}</strong></span></button>`;
+}
+function renderCoupleWhy(){
+  const box=document.getElementById("coupleSharedTx"); if(!box) return;
+  const today=todayISO();
+  const list=state.transactions.filter(t=>t.date<=today&&!t.planned&&Math.abs(txDebt(t))>=0.005)
+    .sort((a,b)=>b.date.localeCompare(a.date)||String(b.id).localeCompare(String(a.id)));
+  box.innerHTML=list.slice(0,ndWhyLimit).map(ndWhyRowHtml).join("");
+  box.querySelectorAll("[data-tx]").forEach(b=>b.addEventListener("click",()=>openTxDetail(b.dataset.tx)));
+  const more=document.getElementById("coupleSharedMore");
+  if(more){ more.hidden=list.length<=ndWhyLimit; more.textContent=`Mostra altri (${list.length-ndWhyLimit})`; }
+  const empty=document.getElementById("coupleSharedEmpty"); if(empty) empty.hidden=list.length>0;
+  const sum=document.getElementById("accDiviseSum"); if(sum) sum.textContent=`${list.length} ${list.length===1?"movimento":"movimenti"} che contano nel saldo`;
+}
+document.getElementById("coupleSharedMore")?.addEventListener("click",()=>{ ndWhyLimit+=15; renderCoupleWhy(); });
 /* ---------------- Noi Due 1.6.0 — Spese fisse (le ricorrenti di Bilancio, per la coppia) ---------------- */
 const FREQ_PER_MONTH={weekly:52/12,monthly:1,bimonthly:1/2,quarterly:1/3,semiannual:1/6,yearly:1/12};
 function fixedNextDate(r){
@@ -4803,7 +4910,8 @@ function openAddTransaction(txId,prefill=null){
     renderTypeFields();
     { const tt=node.querySelector("#typeToggle"); if(tt) tt.hidden=txType!=="income"; }
     { const h=node.querySelector("#txFormTitle"); if(h) h.textContent=existing?(txType==="income"?"Modifica entrata":"Modifica spesa"):(txType==="income"?"Nuova entrata":"Nuova spesa"); }
-    const split=mountSplitPicker(node, destinationRow, {account:()=>selectedAccountId, toAccount:()=>destinationAccountId, type:()=>txType, amount:()=>parseAmount(amountInput.value), initial:existing?.split || prefill?.split, initialGroup:existing?.groupId || prefill?.groupId});
+    const split=mountSplitPicker(node, destinationRow, {account:()=>selectedAccountId, toAccount:()=>destinationAccountId, type:()=>txType, amount:()=>parseAmount(amountInput.value), initial:existing?.split || prefill?.split, initialGroup:existing?.groupId || prefill?.groupId,
+      setAccount:id=>{ selectedAccountId=id; }, accRow:accChips.closest(".field-row"), onAccount:()=>renderAccChips()});
 
     node.querySelector("#saveTxBtn").addEventListener("click", ()=>{
       const amount = parseAmount(amountInput.value);
@@ -5148,11 +5256,11 @@ function openChartFullscreen(title,help,svg,data){
   });
 }
 function openChartInfo(kind){
-  const ndTitle={fisse:"Spese fisse",categoria:"Categoria",gruppo:"Gruppo",dividi:"Come dividere",gruppi:"Gruppi",liste:"Liste"}[kind];
+  const ndTitle={fisse:"Spese fisse",categoria:"Categoria",gruppo:"Gruppo",dividi:"Chi ha pagato e per chi",gruppi:"Gruppi",liste:"Liste"}[kind];
   const text={
     categoria:"Dice cosa avete comprato (Spesa, Ristoranti, Bollette…). Serve per i grafici e per cercare i movimenti; non cambia chi deve soldi a chi.",
     gruppo:"Dice in quale conto tra voi finisce la spesa (es. Casa, Spese di coppia, Viaggi). Ogni gruppo ha il suo saldo; in Saldi vedi il totale e il saldo di ciascun gruppo.",
-    dividi:"Quanto della spesa spetta a ciascuno. A metà, con una percentuale, tutta all'altra persona oppure solo a chi ha pagato (spesa personale). Dalla cassa comune non si crea nessun debito.",
+    dividi:"Scegli chi ha tirato fuori i soldi e di chi è la spesa. A metà: l'altro deve metà. Tutta dell'altro: l'altro deve tutto. Solo mia/sua: non si divide e il saldo non cambia. Cassa comune: pagata con i soldi di tutti e due, nessuno deve niente. Sotto vedi subito chi dovrà cosa.",
     fisse:"Spese che si ripetono, come affitto, bollette o abbonamenti. Scegli quanto, ogni quanto, chi paga, il gruppo e come dividere: alla data giusta la spesa viene registrata da sola nei movimenti e aggiorna il saldo tra voi. Tocca una spesa fissa per modificarla, metterla in pausa o eliminarla.",
     gruppi:"Ogni gruppo è un conto separato tra voi, con il suo saldo (es. Casa, Viaggio a Lisbona). Il numero grande in alto è la somma di tutti i gruppi. Tocca un gruppo per vederne i movimenti o saldarlo.",
     liste:"Ci sono tre tipi di lista, che scegli quando la crei (e cambi da Modifica): 🛒 Spesa — i prodotti spuntati tornano da comprare quando esci; 🛍️ Classica — cose da comprare una volta; ✅ To-do — cose da fare, con chi lo fa, la scadenza e la ripetizione (es. ogni settimana). Tieni premuta una lista per modificarla o eliminarla. Tocca una lista per aggiungere articoli: scrivendoli, incollando una lista (ogni riga diventa un articolo) o con una foto. Tocca un prodotto quando lo prendi: finisce in “Acquistato” con data e ora e nella cronologia 🕘 (linguetta a destra). Scorrendo puoi metterlo nei ★ preferiti o eliminarlo: va nel cestino della lista (🗑 in fondo); dalla pagina Liste trovi il cestino di tutte le liste. Gli acquistati si possono registrare come spesa.",
@@ -5344,7 +5452,8 @@ function openRecurringForm(recurringId,prefill=null){
 
     renderCatChips();
     renderAccChips();
-    const split=mountSplitPicker(node, accChips.closest(".field-row"), {account:()=>rAcc, type:()=>rType, amount:()=>parseAmount(amountInput.value), initial:rec?.split, initialGroup:rec?.groupId});
+    const split=mountSplitPicker(node, accChips.closest(".field-row"), {account:()=>rAcc, type:()=>rType, amount:()=>parseAmount(amountInput.value), initial:rec?.split, initialGroup:rec?.groupId,
+      setAccount:id=>{ rAcc=id; }, accRow:accChips.closest(".field-row"), onAccount:()=>renderAccChips()});
 
     if(editing) deleteBtn.hidden = false;
     deleteBtn.addEventListener("click", async ()=>{

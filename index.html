@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Noi Due — Spese di coppia</title>
-<meta name="app-version" content="1.58.0">
+<meta name="app-version" content="1.59.0">
 <meta name="description" content="Spese di coppia: chi ha pagato, chi deve a chi, budget e statistiche.">
 
 <!-- PWA / iOS home screen -->
-<link rel="manifest" href="manifest.json?v=1.58.0">
+<link rel="manifest" href="manifest.json?v=1.59.0">
 <meta name="theme-color" content="#12181F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,7 +16,7 @@
 <!-- iPhone: icona nella cartella principale, senza ?v=, con la dimensione dichiarata (la legge anche Safari più vecchio). -->
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon-precomposed.png">
-<link rel="icon" href="icons/icon-192.png?v=1.58.0">
+<link rel="icon" href="icons/icon-192.png?v=1.59.0">
 
 <!-- v1.50.0 — Prima di disegnare la pagina: tema salvato (niente lampo chiaro col tema scuro) e copertura del
      Face ID (niente dati visibili prima della schermata di blocco). suite.js e app.js sono in fondo alla pagina. -->
@@ -26,10 +26,10 @@ var t=m==="system"?(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)"
 r.setAttribute("data-theme",t);var c=document.querySelector('meta[name="theme-color"]');if(c)c.setAttribute("content",t==="dark"?"#12181F":"#F1F2ED");
 var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r.classList.add("suite-locked");}catch(e){}})();
 </script>
-<link rel="stylesheet" href="style.css?v=1.58.0">
-<link rel="stylesheet" href="suite-ui.css?v=1.58.0">
+<link rel="stylesheet" href="style.css?v=1.59.0">
+<link rel="stylesheet" href="suite-ui.css?v=1.59.0">
 <!-- Token grafici condivisi dalle 4 app: va caricato per ultimo. -->
-<link rel="stylesheet" href="suite-tokens.css?v=1.58.0">
+<link rel="stylesheet" href="suite-tokens.css?v=1.59.0">
 
 </head>
 <body>
@@ -112,25 +112,34 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
     <!-- ===== COPPIA ===== -->
     <section class="view" id="view-coppia" data-view="coppia">
       <h1 class="view-title">Saldi</h1>
-      <div class="hero couple-hero">
+      <!-- 1.59.0 — SALDI RIFATTI: una frase sola in alto ("Ilaria ti deve 24,51 €"), poi come si arriva al totale
+           (una riga per gruppo con la sua frase) e da dove viene (ogni spesa con quanto sposta il saldo). -->
+      <div class="hero couple-hero nd-bal-hero">
         <div class="couple-people">
           <span class="couple-avs"><span class="couple-av" id="coupleAvA">1</span><span class="couple-av b" id="coupleAvB">2</span></span>
           <button type="button" class="pill-btn mini-btn" id="editCoupleBtn">Modifica</button>
         </div>
         <p class="hero-label" id="coupleWho">Siete in pari</p>
-        <div class="balance-line"><p class="hero-amount" id="coupleAmount">0,00 €</p><button class="balance-hide" id="toggleCoupleBalance" type="button" aria-label="Nascondi importi"></button></div>
-        <div class="couple-tug" id="coupleTug" aria-hidden="true"><span class="couple-knot" id="coupleKnot"></span></div>
-        <div class="couple-tug-names"><span id="coupleNameA"></span><span id="coupleNameB"></span></div>
-        <p class="couple-total-note">Totale di tutti i gruppi</p>
+        <div class="balance-line"><p class="hero-amount" id="coupleAmount">0,00 €</p><button class="balance-hide" id="toggleCoupleBalance" type="button" aria-label="Nascondi importi"></button></div>
+        <p class="nd-bal-explain" id="coupleExplain"></p>
         <p class="settle-alert" id="settleAlertMsg" hidden></p>
-        <button type="button" class="primary-btn couple-settle" id="settleBtn">🤝 Registra rimborso</button>
+        <button type="button" class="primary-btn couple-settle" id="settleBtn">🤝 Registra un rimborso</button>
         <button type="button" class="settle-alert-btn" id="settleAlertBtn">🔕 Avviso rimborso spento</button>
       </div>
 
-      <div class="section-block couple-groups-block" data-acc="gruppi">
-        <div class="section-head"><h2>Gruppi <button type="button" class="nd-info" data-nd-info="gruppi" aria-label="Cosa sono i gruppi">i</button></h2><button type="button" class="pill-btn mini-btn" id="addGroupBtn">＋ Nuovo</button></div>
+      <div class="section-block couple-groups-block nd-why-groups" data-acc="gruppi">
+        <div class="section-head"><h2>Come si arriva al totale <button type="button" class="nd-info" data-nd-info="gruppi" aria-label="Cosa sono i gruppi">i</button></h2><button type="button" class="pill-btn mini-btn" id="addGroupBtn">＋ Nuovo</button></div>
         <p class="acc-sum" id="accGruppiSum"></p>
         <div id="coupleGroups" class="couple-groups"></div>
+      </div>
+
+      <div class="section-block nd-why-block" data-acc="divise">
+        <div class="section-head"><h2>Da dove viene</h2><button type="button" class="pill-btn mini-btn" id="coupleSharedAll">Tutti i movimenti ›</button></div>
+        <p class="acc-sum" id="accDiviseSum"></p>
+        <p class="field-hint nd-why-hint">Le ultime spese divise e i rimborsi: a destra quanto ha spostato il saldo ciascuno.</p>
+        <div id="coupleSharedTx" class="nd-why-list"></div>
+        <button type="button" class="nd-why-more" id="coupleSharedMore" hidden>Mostra altri</button>
+        <p class="empty-hint" id="coupleSharedEmpty" hidden>Nessuna spesa divisa: siete in pari.</p>
       </div>
 
       <div class="section-block nd-fixed-block" data-acc="fisse" data-acc-default="closed">
@@ -153,19 +162,7 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
         <div id="coupleShares" class="couple-shares"></div>
       </div>
 
-      <div class="section-block" data-acc="divise">
-        <div class="section-head"><h2>Ultime spese divise</h2><button type="button" class="pill-btn mini-btn" id="coupleSharedAll">Tutti i movimenti ›</button></div>
-        <div id="coupleSharedTx" class="tx-list"></div>
-        <p class="empty-hint" id="coupleSharedEmpty" hidden>Nessuna spesa divisa.</p>
-      </div>
-
-      <div class="section-block" data-acc="rimborsi" data-acc-default="closed">
-        <div class="section-head"><h2>Rimborsi tra voi</h2></div>
-        <p class="acc-sum" id="accRimborsiSum"></p>
-        <div id="coupleSettleTx" class="tx-list"></div>
-        <p class="empty-hint" id="coupleSettleEmpty" hidden>Nessun rimborso.</p>
-      </div>
-    </section>
+      </section>
 
     <!-- ===== LISTE ===== -->
     <section class="view" id="view-liste" data-view="liste">
@@ -908,7 +905,7 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
   </div>
 </template>
 
-<script src="suite.js?v=1.58.0"></script>
-<script src="app.js?v=1.58.0"></script>
+<script src="suite.js?v=1.59.0"></script>
+<script src="app.js?v=1.59.0"></script>
 </body>
 </html>

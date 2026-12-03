@@ -9346,3 +9346,6 @@ html:root body .ndp-grid{display:grid!important;grid-template-columns:1fr 1fr;ga
 .ndp-range span{font-size:12.5px;font-weight:700;white-space:nowrap}
 html:root body .split-hint.ndp-hint{margin:10px 0 4px;padding:11px 13px;border-radius:13px;font-size:15px!important;font-weight:800;line-height:1.3;color:var(--tone)!important;background:color-mix(in srgb,var(--tone) 12%,transparent)}
 .nd-who-field .grp-lbl{margin-top:12px}
+/* 1.60.0 — Spesa: "Ricorrenti e prossima volta" */
+.item-place-chips .field-hint{flex:1 0 100%;margin:2px 2px 0;font-size:12px}
+html:root body .list-aisle.ls-next-head{font-weight:800}

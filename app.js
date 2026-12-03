@@ -704,7 +704,7 @@ function sanitizeCouple(data){
     items:(Array.isArray(l.items)?l.items:[]).filter(i=>i&&i.id).map(i=>({id:String(i.id).slice(0,120),text:String(i.text||"").slice(0,120),price:Number.isFinite(Number(i.price))&&Number(i.price)>0?Math.round(Number(i.price)*100)/100:null,done:!!i.done,
       code:String(i.code||"").replace(/[^0-9A-Za-z-]/g,"").slice(0,32),image:/^https:\/\//.test(String(i.image||""))?String(i.image).slice(0,500):"",url:/^https:\/\//.test(String(i.url||""))?String(i.url).slice(0,500):"",
       photo:/^data:image\/(jpeg|png|webp);base64,/.test(String(i.photo||""))&&String(i.photo).length<300000?String(i.photo):/^idb:[\w-]{1,120}$/.test(String(i.photo||""))?String(i.photo):"",
-      always:!!i.always,qty:Math.min(99,Math.max(1,Math.round(Number(i.qty)||1))),aisle:typeof i.aisle==="string"?i.aisle.slice(0,20):"",forWhom:["a","b"].includes(i.forWhom)?i.forWhom:"both",addedBy:["a","b"].includes(i.addedBy)?i.addedBy:"",via:typeof i.via==="string"?i.via.slice(0,20):"",counted:/^\d{4}-\d{2}-\d{2}$/.test(String(i.counted||""))?String(i.counted):"",boughtAt:/^\d{4}-\d{2}-\d{2}T[\d:.]+Z?$/.test(String(i.boughtAt||""))?String(i.boughtAt):"",due:/^\d{4}-\d{2}-\d{2}$/.test(String(i.due||""))?String(i.due):"",doneBy:["a","b"].includes(i.doneBy)?i.doneBy:"",repeat:["daily","weekly","biweekly","monthly"].includes(i.repeat)?i.repeat:"",lastDone:/^\d{4}-\d{2}-\d{2}T/.test(String(i.lastDone||""))?String(i.lastDone).slice(0,30):"",lastDoneBy:["a","b"].includes(i.lastDoneBy)?i.lastDoneBy:"",prio:i.prio==="high"?"high":""})),
+      always:!!i.always,next:!!i.next&&!i.always,qty:Math.min(99,Math.max(1,Math.round(Number(i.qty)||1))),aisle:typeof i.aisle==="string"?i.aisle.slice(0,20):"",forWhom:["a","b"].includes(i.forWhom)?i.forWhom:"both",addedBy:["a","b"].includes(i.addedBy)?i.addedBy:"",via:typeof i.via==="string"?i.via.slice(0,20):"",counted:/^\d{4}-\d{2}-\d{2}$/.test(String(i.counted||""))?String(i.counted):"",boughtAt:/^\d{4}-\d{2}-\d{2}T[\d:.]+Z?$/.test(String(i.boughtAt||""))?String(i.boughtAt):"",due:/^\d{4}-\d{2}-\d{2}$/.test(String(i.due||""))?String(i.due):"",doneBy:["a","b"].includes(i.doneBy)?i.doneBy:"",repeat:["daily","weekly","biweekly","monthly"].includes(i.repeat)?i.repeat:"",lastDone:/^\d{4}-\d{2}-\d{2}T/.test(String(i.lastDone||""))?String(i.lastDone).slice(0,30):"",lastDoneBy:["a","b"].includes(i.lastDoneBy)?i.lastDoneBy:"",prio:i.prio==="high"?"high":""})),
     sortMode:l.sortMode==="manual"?"manual":"aisle",
     kind:["shopping","list","todo"].includes(l.kind)?l.kind:((typeof l.restockOnExit==="boolean"?l.restockOnExit:/spesa|supermercat/i.test(String(l.name||"")))?"shopping":"list"),
     doneLog:(Array.isArray(l.doneLog)?l.doneLog:[]).filter(x=>x&&x.id&&x.text&&/^\d{4}-\d{2}-\d{2}T/.test(String(x.at||""))).map(x=>({id:String(x.id).slice(0,120),itemId:String(x.itemId||"").slice(0,120),text:String(x.text).slice(0,120),at:String(x.at).slice(0,30),by:["a","b"].includes(x.by)?x.by:""})).sort((a,b)=>a.at.localeCompare(b.at)).slice(-LOG_MAX),
@@ -3187,9 +3187,21 @@ function newListItem(rawText,extra={}){
    l'app ricorda le ultime 12 date di acquisto, così capisce ogni quanto lo comprate e quando è ora
    di ricomprarlo ("⏰ da ricomprare"). */
 function historyKey(text){ return normName(parseQty(text).text); }
+/* 1.60.0 — Lista Spesa: dove va un prodotto. "always" = ricorrente (torna dopo l'acquisto, è anche la lista base),
+   "next" = da comprare la prossima volta (una volta sola: dopo l'acquisto torna nel generale), "once" = in generale. */
+function itemPlace(it){ return it.always?"always":it.next?"next":"once"; }
+function setItemPlace(list,it,place){
+  if(!list||!it) return;
+  const k=normName(parseQty(it.text).text);
+  list.template=(list.template||[]).filter(t=>normName(parseQty(t).text)!==k);
+  it.always=place==="always"; it.next=place==="next";
+  if(it.always) list.template.push(it.qty>1?`${it.qty} ${it.text}`:it.text);
+}
+const ITEM_PLACES={always:["🔁","Ricorrente","torna ogni volta, anche dopo averlo comprato"],next:["🔜","Prossima volta","da prendere alla prossima spesa, una volta sola"],once:["🛒","In generale","da acquistare quando capita"]};
 function markBought(list,it){
   if(!list||!it||it.counted) return;
   if(isTodoList(list)){ it.counted=todayISO(); it.boughtAt=new Date().toISOString(); it.doneBy=myPerson()||""; logTodoDone(list,it,it.boughtAt); return; }
+  if(it.next) it.next=false; /* 1.60.0 — "prossima volta" vale per una spesa sola */
   if(!list.history||typeof list.history!=="object") list.history={};
   const k=historyKey(it.text); if(!k||k.startsWith("carico")) return;
   const today=todayISO();
@@ -3342,13 +3354,14 @@ function openListDetail(listId){
     /* v1.52.0 — Lista Spesa divisa in "Da acquistare" e "Acquistati sempre" (it.always). Tieni premuto un prodotto per
        spostarlo da una parte all'altra; gli acquistati sempre sono anche la "lista base". */
     const SHOP=!TD&&listKind(list())==="shopping";
-    function toggleAlways(it){
+    /* 1.60.0 — tieni premuto un prodotto della Spesa: scegli se è ricorrente, da prendere la prossima volta o in generale */
+    function toggleAlways(it,anchor){
       const l=list(); if(!l) return;
-      it.always=!it.always;
-      const k=normName(parseQty(it.text).text); l.template=(l.template||[]).filter(t=>normName(parseQty(t).text)!==k);
-      if(it.always) l.template.push(it.qty>1?`${it.qty} ${it.text}`:it.text);
-      save();
-      showToast(it.always?`🔁 “${it.text}” nei ricorrenti`:`🛒 “${it.text}” negli altri prodotti`);
+      const cur=itemPlace(it);
+      const items=Object.entries(ITEM_PLACES).map(([k,[em,lab,sub]])=>({key:k,emoji:em,label:lab,sub,active:k===cur}));
+      const pick=k=>{ if(!ITEM_PLACES[k]||k===cur) return; setItemPlace(l,it,k); save();
+        showToast(k==="always"?`🔁 “${it.text}” tra i ricorrenti`:k==="next"?`🔜 “${it.text}” per la prossima volta`:`🛒 “${it.text}” da acquistare in generale`); };
+      if(window.SuitePop&&anchor) openPick(anchor,it.text,items,pick); else pick(cur==="always"?"once":"always");
     }
     // v1.49.0 — filtro per persona (to-do), modalità negozio, suggerimento dei gesti solo le prime volte.
     let shopOn=false, shopLock=null;
@@ -3421,7 +3434,7 @@ function openListDetail(listId){
       let sx=0,sy=0,dx=0,base=0,moved=false,swiping=false,suppress=false,pressTimer=null;
       row.addEventListener("touchstart",e=>{ e.stopPropagation(); if(openSwipeRow&&openSwipeRow!==wrap) openSwipeRow._close();
         const t=e.touches[0]; sx=t.clientX; sy=t.clientY; dx=0; moved=false; swiping=false; base=wrap.classList.contains("open")?OPEN:0;
-        pressTimer=setTimeout(()=>{ if(!moved&&!base){ suppress=true; if(navigator.vibrate) navigator.vibrate(15); if(SHOP) toggleAlways(it); else openListItem(listId,it.id); } },500); },{passive:true}); // v1.52.0 — nella Spesa: acquistati sempre
+        pressTimer=setTimeout(()=>{ if(!moved&&!base){ suppress=true; if(navigator.vibrate) navigator.vibrate(15); if(SHOP) toggleAlways(it,row); else openListItem(listId,it.id); } },500); },{passive:true}); // v1.52.0 — nella Spesa: acquistati sempre
       row.addEventListener("touchmove",e=>{ const t=e.touches[0]; dx=t.clientX-sx; if(swiping||Math.abs(dx)>14) e.stopPropagation(); const dy=t.clientY-sy;
         if(Math.abs(dx)>8||Math.abs(dy)>8){ moved=true; clearTimeout(pressTimer); }
         if(!swiping && Math.abs(dx)>14 && Math.abs(dx)>Math.abs(dy)*1.3) swiping=true;
@@ -3474,11 +3487,13 @@ function openListDetail(listId){
             const a=aisleInfo(key), h=document.createElement("p"); h.className="list-aisle"; h.textContent=`${a.emoji} ${a.name}`; h.style.setProperty("--ac",aisleColor(a.key));
             todoBox.appendChild(h); g.forEach(it=>todoBox.appendChild(itemRow(it))); }); };
         const sec=(txt,n,cls)=>{ const h=document.createElement("div"); h.className="list-section "+cls; h.innerHTML=`<b>${txt}</b><span>${n}</span>`; todoBox.appendChild(h); };
-        const once=todo.filter(i=>!i.always), always=todo.filter(i=>i.always);
-        // 1.55.0 — prima gli acquistati sempre (sempre sottomano), poi gli extra da acquistare; 1.56.0 — "Ricorrenti" e "Altri prodotti"
-        sec("🔁 Ricorrenti",always.length,"ls-always");
-        if(always.length) byAisle(always);
-        else { const p=document.createElement("p"); p.className="list-section-empty"; p.textContent="Nessuno."; todoBox.appendChild(p); }
+        const once=todo.filter(i=>!i.always&&!i.next), always=todo.filter(i=>i.always), next=todo.filter(i=>!i.always&&i.next);
+        // 1.60.0 — in testa "Ricorrenti e prossima volta": prima le cose da prendere la prossima volta, poi i ricorrenti
+        // (per reparto); sotto, come prima, gli "Altri prodotti" da acquistare in generale.
+        sec("🔁 Ricorrenti e prossima volta",always.length+next.length,"ls-always");
+        if(next.length){ const h=document.createElement("p"); h.className="list-aisle ls-next-head"; h.textContent=`🔜 Prossima volta · ${next.length}`; h.style.setProperty("--ac","#D4A83A"); todoBox.appendChild(h); next.forEach(it=>todoBox.appendChild(itemRow(it))); }
+        if(always.length){ if(next.length){ const h=document.createElement("p"); h.className="list-aisle ls-next-head"; h.textContent=`🔁 Ricorrenti · ${always.length}`; h.style.setProperty("--ac","var(--emerald)"); todoBox.appendChild(h); } byAisle(always); }
+        if(!always.length&&!next.length){ const p=document.createElement("p"); p.className="list-section-empty"; p.textContent="Nessuno. Tieni premuto un prodotto per metterlo qui."; todoBox.appendChild(p); }
         sec("🛒 Altri prodotti",once.length,"ls-once");
         if(once.length){ const urg=once.filter(i=>i.prio==="high");
           if(urg.length){ const h=document.createElement("p"); h.className="list-aisle"; h.textContent=`🔥 Urgenti · ${urg.length}`; h.style.setProperty("--ac","var(--rust)"); todoBox.appendChild(h); urg.forEach(it=>todoBox.appendChild(itemRow(it))); }
@@ -4649,6 +4664,7 @@ function openItemSummary(listId,itemId){
       ["Per chi",who],
       ["Preferito", isFavorite(it.text)?"★ sì":"no"],
       ["Urgente", it.prio==="high"?"🔥 sì":""],
+      ["Nella Spesa", listKind(l)==="shopping"?ITEM_PLACES[itemPlace(it)].slice(0,2).join(" "):""],
       ["Stato", it.done?`✓ acquistato${it.boughtAt?` · ${whenLabel(it.boughtAt)}`:""}`:"da comprare"],
       ["Aggiunto da", it.addedBy?personName(it.addedBy):(it.via||"")],
       ["Codice a barre", it.code||""],
@@ -4708,6 +4724,14 @@ function openListItem(listId,itemId){
       picksBox.append(fBtn,aBtn);
     };
     paintPicks();
+    /* 1.60.0 — Spesa: ricorrente / prossima volta / in generale */
+    draft.place=itemPlace(it);
+    { const row=node.querySelector("#itemPlaceRow"), box=node.querySelector("#itemPlaceChips");
+      if(row&&box&&!TD&&listKind(l)==="shopping"){ row.hidden=false;
+        const paintPlace=()=>{ box.innerHTML=Object.entries(ITEM_PLACES).map(([k,[em,lab]])=>`<button type="button" class="chip${draft.place===k?" active":""}" data-place="${k}"><span class="em">${em}</span>${lab}</button>`).join("")
+          +`<p class="field-hint">${escapeHtml(ITEM_PLACES[draft.place][2])}</p>`;
+          box.querySelectorAll("[data-place]").forEach(b=>b.addEventListener("click",()=>{ draft.place=b.dataset.place; paintPlace(); })); };
+        paintPlace(); } }
     draft.prio=it.prio==="high";
     { const ps=node.querySelector("#itemPrioSwitch"); const pp=()=>{ ps.classList.toggle("on",draft.prio); ps.setAttribute("aria-pressed",String(draft.prio)); }; ps.addEventListener("click",()=>{ draft.prio=!draft.prio; pp(); }); pp(); }
     draft.fav=isFavorite(it.text);
@@ -4798,6 +4822,7 @@ function openListItem(listId,itemId){
       const price=parseAmount(priceInput.value);
       Object.assign(it,{text:text.slice(0,120),price:price>0?Math.round(price*100)/100:null,code:cleanCode(codeInput.value),photo:draft.photo,image:draft.image,links:draft.links,url:draft.links[0]?.url||draft.url||"",qty:draft.qty,aisle:draft.aisle,forWhom:draft.forWhom,prio:draft.prio?"high":""});
       if(draft.fav!==isFavorite(it.text)) setFavorite(it.text,draft.fav,draft.aisle);
+      if(listKind(l)==="shopping"&&draft.place&&draft.place!==itemPlace(it)) setItemPlace(l,it,draft.place);
       if(!persist()){ showToast("Spazio pieno: togli qualche foto dalle liste"); return; }
       renderCoupleLists(); if(listDetailRefresh) listDetailRefresh(); close();
     });

@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Noi Due — Spese di coppia</title>
-<meta name="app-version" content="1.59.0">
+<meta name="app-version" content="1.60.0">
 <meta name="description" content="Spese di coppia: chi ha pagato, chi deve a chi, budget e statistiche.">
 
 <!-- PWA / iOS home screen -->
-<link rel="manifest" href="manifest.json?v=1.59.0">
+<link rel="manifest" href="manifest.json?v=1.60.0">
 <meta name="theme-color" content="#12181F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,7 +16,7 @@
 <!-- iPhone: icona nella cartella principale, senza ?v=, con la dimensione dichiarata (la legge anche Safari più vecchio). -->
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon-precomposed.png">
-<link rel="icon" href="icons/icon-192.png?v=1.59.0">
+<link rel="icon" href="icons/icon-192.png?v=1.60.0">
 
 <!-- v1.50.0 — Prima di disegnare la pagina: tema salvato (niente lampo chiaro col tema scuro) e copertura del
      Face ID (niente dati visibili prima della schermata di blocco). suite.js e app.js sono in fondo alla pagina. -->
@@ -26,10 +26,10 @@ var t=m==="system"?(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)"
 r.setAttribute("data-theme",t);var c=document.querySelector('meta[name="theme-color"]');if(c)c.setAttribute("content",t==="dark"?"#12181F":"#F1F2ED");
 var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r.classList.add("suite-locked");}catch(e){}})();
 </script>
-<link rel="stylesheet" href="style.css?v=1.59.0">
-<link rel="stylesheet" href="suite-ui.css?v=1.59.0">
+<link rel="stylesheet" href="style.css?v=1.60.0">
+<link rel="stylesheet" href="suite-ui.css?v=1.60.0">
 <!-- Token grafici condivisi dalle 4 app: va caricato per ultimo. -->
-<link rel="stylesheet" href="suite-tokens.css?v=1.59.0">
+<link rel="stylesheet" href="suite-tokens.css?v=1.60.0">
 
 </head>
 <body>
@@ -529,6 +529,7 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
       <div class="field-row"><label>Prezzo cad.</label><input type="text" id="itemPriceInput" class="text-input" inputmode="decimal" placeholder="€ facoltativo" autocomplete="off"></div>
     </div>
     <div class="pick-row pick-2 item-picks" id="itemPicks"></div>
+    <div class="field-row item-place-row" id="itemPlaceRow" hidden><label>Dove va nella Spesa</label><div class="chip-row item-place-chips" id="itemPlaceChips"></div></div>
     <div class="field-row item-due-row" id="itemDueRow" hidden><label>Scadenza</label><input type="date" id="itemDueInput" class="text-input"><div class="chip-row item-due-chips" id="itemDueChips"></div><label class="item-rep-lbl">Ripeti</label><div class="chip-row item-rep-chips" id="itemRepeatChips"></div></div>
     <button type="button" class="shared-switch item-fav-switch item-prio-switch" id="itemPrioSwitch" aria-pressed="false"><span class="shared-knob" aria-hidden="true"></span><span class="shared-switch-text"><strong>🔥 Urgente</strong><small>Va in cima alla lista</small></span></button>
     <button type="button" class="shared-switch item-fav-switch" id="itemFavSwitch" aria-pressed="false"><span class="shared-knob" aria-hidden="true"></span><span class="shared-switch-text"><strong>★ Nei preferiti</strong></span></button>
@@ -905,7 +906,7 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
   </div>
 </template>
 
-<script src="suite.js?v=1.59.0"></script>
-<script src="app.js?v=1.59.0"></script>
+<script src="suite.js?v=1.60.0"></script>
+<script src="app.js?v=1.60.0"></script>
 </body>
 </html>

@@ -4,11 +4,11 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover">
 <title>Noi Due — Spese di coppia</title>
-<meta name="app-version" content="1.60.0">
+<meta name="app-version" content="1.61.0">
 <meta name="description" content="Spese di coppia: chi ha pagato, chi deve a chi, budget e statistiche.">
 
 <!-- PWA / iOS home screen -->
-<link rel="manifest" href="manifest.json?v=1.60.0">
+<link rel="manifest" href="manifest.json?v=1.61.0">
 <meta name="theme-color" content="#12181F">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -16,7 +16,7 @@
 <!-- iPhone: icona nella cartella principale, senza ?v=, con la dimensione dichiarata (la legge anche Safari più vecchio). -->
 <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
 <link rel="apple-touch-icon-precomposed" sizes="180x180" href="apple-touch-icon-precomposed.png">
-<link rel="icon" href="icons/icon-192.png?v=1.60.0">
+<link rel="icon" href="icons/icon-192.png?v=1.61.0">
 
 <!-- v1.50.0 — Prima di disegnare la pagina: tema salvato (niente lampo chiaro col tema scuro) e copertura del
      Face ID (niente dati visibili prima della schermata di blocco). suite.js e app.js sono in fondo alla pagina. -->
@@ -26,10 +26,10 @@ var t=m==="system"?(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)"
 r.setAttribute("data-theme",t);var c=document.querySelector('meta[name="theme-color"]');if(c)c.setAttribute("content",t==="dark"?"#12181F":"#F1F2ED");
 var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r.classList.add("suite-locked");}catch(e){}})();
 </script>
-<link rel="stylesheet" href="style.css?v=1.60.0">
-<link rel="stylesheet" href="suite-ui.css?v=1.60.0">
+<link rel="stylesheet" href="style.css?v=1.61.0">
+<link rel="stylesheet" href="suite-ui.css?v=1.61.0">
 <!-- Token grafici condivisi dalle 4 app: va caricato per ultimo. -->
-<link rel="stylesheet" href="suite-tokens.css?v=1.60.0">
+<link rel="stylesheet" href="suite-tokens.css?v=1.61.0">
 
 </head>
 <body>
@@ -449,10 +449,12 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
       </div>
       <div class="lc-more" id="lcMore" hidden>
         <div class="lc-row2">
-          <div class="lc-stepper" aria-label="Quantità"><button type="button" id="lcQtyMinus" aria-label="Meno">−</button><output id="lcQty" aria-live="polite">1</output><button type="button" id="lcQtyPlus" aria-label="Più">+</button></div>
+          <div class="lc-stepper" aria-label="Pezzi"><button type="button" id="lcQtyMinus" aria-label="Meno">−</button><output id="lcQty" aria-live="polite">1</output><button type="button" id="lcQtyPlus" aria-label="Più">+</button></div>
           <span class="lc-money"><input type="text" id="listPriceInput" inputmode="decimal" placeholder="Prezzo cad." autocomplete="off" aria-label="Prezzo stimato (facoltativo)"><i aria-hidden="true">€</i></span>
         </div>
+        <div class="lc-size-row"><span class="lc-size"><i aria-hidden="true">⚖️</i><input type="text" id="lcSizeInput" placeholder="Quantità (es. 500 g, 1 kg, 2 l)" autocomplete="off" enterkeyhint="done" maxlength="20" aria-label="Quantità del prodotto (facoltativa)"></span><div class="lc-units" id="lcUnits"></div></div>
         <div class="pick-row pick-2 lc-picks" id="lcPicks"></div>
+        <div class="chip-row lc-place" id="lcPlace" hidden></div>
         <div class="lc-linkrow">
           <span class="lc-url"><i aria-hidden="true">🔗</i><input type="url" id="lcUrlInput" inputmode="url" placeholder="Link (facoltativo)" autocomplete="off" autocapitalize="off" enterkeyhint="done" aria-label="Link del prodotto (facoltativo)"></span>
           <button type="button" class="lc-add" id="listAddBtn">Aggiungi</button>
@@ -525,9 +527,10 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
     <div class="item-photo" id="itemPhoto"></div>
     <div class="field-row"><label>Nome</label><input type="text" id="itemNameInput" class="text-input" maxlength="120"></div>
     <div class="item-qty-row">
-      <div class="field-row"><label>Quantità</label><div class="qty-stepper"><button type="button" id="itemQtyMinus" aria-label="Meno">−</button><span id="itemQty">1</span><button type="button" id="itemQtyPlus" aria-label="Più">+</button></div></div>
+      <div class="field-row"><label>Pezzi</label><div class="qty-stepper"><button type="button" id="itemQtyMinus" aria-label="Meno">−</button><span id="itemQty">1</span><button type="button" id="itemQtyPlus" aria-label="Più">+</button></div></div>
       <div class="field-row"><label>Prezzo cad.</label><input type="text" id="itemPriceInput" class="text-input" inputmode="decimal" placeholder="€ facoltativo" autocomplete="off"></div>
     </div>
+    <div class="field-row item-size-row"><label>Quantità del prodotto</label><input type="text" id="itemSizeInput" class="text-input" maxlength="20" placeholder="es. 500 g, 1 kg, 2 l (facoltativa)" autocomplete="off"></div>
     <div class="pick-row pick-2 item-picks" id="itemPicks"></div>
     <div class="field-row item-place-row" id="itemPlaceRow" hidden><label>Dove va nella Spesa</label><div class="chip-row item-place-chips" id="itemPlaceChips"></div></div>
     <div class="field-row item-due-row" id="itemDueRow" hidden><label>Scadenza</label><input type="date" id="itemDueInput" class="text-input"><div class="chip-row item-due-chips" id="itemDueChips"></div><label class="item-rep-lbl">Ripeti</label><div class="chip-row item-rep-chips" id="itemRepeatChips"></div></div>
@@ -906,7 +909,7 @@ var l=JSON.parse(localStorage.getItem("suite_lock_noidue")||"null");if(l&&l.on)r
   </div>
 </template>
 
-<script src="suite.js?v=1.60.0"></script>
-<script src="app.js?v=1.60.0"></script>
+<script src="suite.js?v=1.61.0"></script>
+<script src="app.js?v=1.61.0"></script>
 </body>
 </html>

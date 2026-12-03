@@ -704,7 +704,7 @@ function sanitizeCouple(data){
     items:(Array.isArray(l.items)?l.items:[]).filter(i=>i&&i.id).map(i=>({id:String(i.id).slice(0,120),text:String(i.text||"").slice(0,120),price:Number.isFinite(Number(i.price))&&Number(i.price)>0?Math.round(Number(i.price)*100)/100:null,done:!!i.done,
       code:String(i.code||"").replace(/[^0-9A-Za-z-]/g,"").slice(0,32),image:/^https:\/\//.test(String(i.image||""))?String(i.image).slice(0,500):"",url:/^https:\/\//.test(String(i.url||""))?String(i.url).slice(0,500):"",
       photo:/^data:image\/(jpeg|png|webp);base64,/.test(String(i.photo||""))&&String(i.photo).length<300000?String(i.photo):/^idb:[\w-]{1,120}$/.test(String(i.photo||""))?String(i.photo):"",
-      always:!!i.always,next:!!i.next&&!i.always,qty:Math.min(99,Math.max(1,Math.round(Number(i.qty)||1))),aisle:typeof i.aisle==="string"?i.aisle.slice(0,20):"",forWhom:["a","b"].includes(i.forWhom)?i.forWhom:"both",addedBy:["a","b"].includes(i.addedBy)?i.addedBy:"",via:typeof i.via==="string"?i.via.slice(0,20):"",counted:/^\d{4}-\d{2}-\d{2}$/.test(String(i.counted||""))?String(i.counted):"",boughtAt:/^\d{4}-\d{2}-\d{2}T[\d:.]+Z?$/.test(String(i.boughtAt||""))?String(i.boughtAt):"",due:/^\d{4}-\d{2}-\d{2}$/.test(String(i.due||""))?String(i.due):"",doneBy:["a","b"].includes(i.doneBy)?i.doneBy:"",repeat:["daily","weekly","biweekly","monthly"].includes(i.repeat)?i.repeat:"",lastDone:/^\d{4}-\d{2}-\d{2}T/.test(String(i.lastDone||""))?String(i.lastDone).slice(0,30):"",lastDoneBy:["a","b"].includes(i.lastDoneBy)?i.lastDoneBy:"",prio:i.prio==="high"?"high":""})),
+      always:!!i.always,next:!!i.next&&!i.always,size:normSize(i.size),qty:Math.min(99,Math.max(1,Math.round(Number(i.qty)||1))),aisle:typeof i.aisle==="string"?i.aisle.slice(0,20):"",forWhom:["a","b"].includes(i.forWhom)?i.forWhom:"both",addedBy:["a","b"].includes(i.addedBy)?i.addedBy:"",via:typeof i.via==="string"?i.via.slice(0,20):"",counted:/^\d{4}-\d{2}-\d{2}$/.test(String(i.counted||""))?String(i.counted):"",boughtAt:/^\d{4}-\d{2}-\d{2}T[\d:.]+Z?$/.test(String(i.boughtAt||""))?String(i.boughtAt):"",due:/^\d{4}-\d{2}-\d{2}$/.test(String(i.due||""))?String(i.due):"",doneBy:["a","b"].includes(i.doneBy)?i.doneBy:"",repeat:["daily","weekly","biweekly","monthly"].includes(i.repeat)?i.repeat:"",lastDone:/^\d{4}-\d{2}-\d{2}T/.test(String(i.lastDone||""))?String(i.lastDone).slice(0,30):"",lastDoneBy:["a","b"].includes(i.lastDoneBy)?i.lastDoneBy:"",prio:i.prio==="high"?"high":""})),
     sortMode:l.sortMode==="manual"?"manual":"aisle",
     kind:["shopping","list","todo"].includes(l.kind)?l.kind:((typeof l.restockOnExit==="boolean"?l.restockOnExit:/spesa|supermercat/i.test(String(l.name||"")))?"shopping":"list"),
     doneLog:(Array.isArray(l.doneLog)?l.doneLog:[]).filter(x=>x&&x.id&&x.text&&/^\d{4}-\d{2}-\d{2}T/.test(String(x.at||""))).map(x=>({id:String(x.id).slice(0,120),itemId:String(x.itemId||"").slice(0,120),text:String(x.text).slice(0,120),at:String(x.at).slice(0,30),by:["a","b"].includes(x.by)?x.by:""})).sort((a,b)=>a.at.localeCompare(b.at)).slice(-LOG_MAX),
@@ -3189,6 +3189,14 @@ function newListItem(rawText,extra={}){
 function historyKey(text){ return normName(parseQty(text).text); }
 /* 1.60.0 — Lista Spesa: dove va un prodotto. "always" = ricorrente (torna dopo l'acquisto, è anche la lista base),
    "next" = da comprare la prossima volta (una volta sola: dopo l'acquisto torna nel generale), "once" = in generale. */
+/* 1.61.0 — quantità del prodotto (peso, volume, confezione): "500 g", "1,5 l", "2 conf". I pezzi restano in qty. */
+function normSize(v){
+  let t=String(v||"").replace(/[<>"]/g,"").replace(/\s+/g," ").trim().slice(0,20); if(!t) return "";
+  const m=/^(\d+(?:[.,]\d+)?)\s*(g|gr|grammi|kg|ml|cl|l|lt|litri?|pz|pezzi|conf\.?|confezioni?)$/i.exec(t);
+  if(!m) return t;
+  const u={g:"g",gr:"g",grammi:"g",kg:"kg",ml:"ml",cl:"cl",l:"l",lt:"l",litro:"l",litri:"l",pz:"pz",pezzi:"pz"}[m[2].toLowerCase()]||"conf";
+  return `${m[1].replace(".",",")} ${u}`;
+}
 function itemPlace(it){ return it.always?"always":it.next?"next":"once"; }
 function setItemPlace(list,it,place){
   if(!list||!it) return;
@@ -3405,7 +3413,7 @@ function openListDetail(listId){
       row.innerHTML=`<span class="list-swipe-bg" aria-hidden="true"><span>${it.done?"↩︎ Da comprare":"✓ Acquistato"}</span><span></span></span>
         <button type="button" class="list-check-btn" aria-label="${it.done?"Rimetti da comprare":"Segna come acquistato"}: ${escapeHtml(it.text)}"><span class="list-check" aria-hidden="true">${it.done?"✓":""}</span></button>
         <span class="list-thumb">${pic?`<img src="${escapeHtml(pic)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:""}</span>
-        <span class="list-text"><span class="li-name">${it.qty>1?`<b class="list-qty">${it.qty}×</b> `:""}${escapeHtml(it.text)}${fav?` <span class="list-fav" aria-label="preferito">★</span>`:""}${it.prio==="high"&&!it.done?` <span class="list-prio" aria-label="urgente">🔥</span>`:""}</span>${who||(it.done&&it.boughtAt)?`<span class="li-sub">${who}${it.done&&it.boughtAt?`<small class="list-when">✓ ${escapeHtml(whenLabel(it.boughtAt))}</small>`:""}</span>`:""}</span>
+        <span class="list-text"><span class="li-name">${it.qty>1?`<b class="list-qty">${it.qty}×</b> `:""}${escapeHtml(it.text)}${it.size?` <span class="list-size">${escapeHtml(it.size)}</span>`:""}${fav?` <span class="list-fav" aria-label="preferito">★</span>`:""}${it.prio==="high"&&!it.done?` <span class="list-prio" aria-label="urgente">🔥</span>`:""}</span>${who||(it.done&&it.boughtAt)?`<span class="li-sub">${who}${it.done&&it.boughtAt?`<small class="list-when">✓ ${escapeHtml(whenLabel(it.boughtAt))}</small>`:""}</span>`:""}</span>
         <span class="list-price">${it.price?(balancesHidden?"••••":fmt(it.price*(it.qty||1))):""}</span>
         <button type="button" class="list-del" aria-label="Dettagli di ${escapeHtml(it.text)}">›</button>`;
       if(TD){
@@ -3560,7 +3568,8 @@ function openListDetail(listId){
     }
     /* Noi Due 1.16.0 — Pannello di aggiunta: bozza con quantità, prezzo, reparto e per chi.
        Il reparto segue quello che scrivi finché non ne scegli uno tu. */
-    const lc={qty:1,aisle:"",aisleManual:false,forWhom:"both",due:"",repeat:""};
+    const lc={qty:1,aisle:"",aisleManual:false,forWhom:"both",due:"",repeat:"",place:"once"};
+    const sizeIn=node.querySelector("#lcSizeInput"), placeBox=node.querySelector("#lcPlace"), unitsBox=node.querySelector("#lcUnits");
     const more=node.querySelector("#lcMore"), qtyOut=node.querySelector("#lcQty");
     const picks=node.querySelector("#lcPicks"), urlIn=node.querySelector("#lcUrlInput"), composer=node.querySelector("#listComposer");
     function lcText(){ const t=input.value.trim(), url=extractUrl(t); return url?t.replace(url,"").trim():t; }
@@ -3569,7 +3578,12 @@ function openListDetail(listId){
     function afterKeyboard(fn){ const ae=document.activeElement; if(ae&&composer.contains(ae)&&ae.matches("input")){ ae.blur(); setTimeout(fn,320); } else fn(); }
     function lcPaint(){
       const typed=input.value.trim();
-      const dirty=!!typed||lc.qty>1||!!priceInput.value.trim()||!!urlIn.value.trim()||lc.aisleManual||lc.forWhom!=="both"||!!lc.due||!!lc.repeat;
+      const dirty=!!typed||lc.qty>1||!!priceInput.value.trim()||!!urlIn.value.trim()||lc.aisleManual||lc.forWhom!=="both"||!!lc.due||!!lc.repeat||!!(sizeIn&&sizeIn.value.trim())||lc.place!=="once";
+      /* 1.61.0 — quantità del prodotto e (nella Spesa) dove va: Altri prodotti / Ricorrente / Prossima volta */
+      { const sr=node.querySelector(".lc-size-row"); if(sr) sr.hidden=TD; }
+      if(placeBox){ placeBox.hidden=!SHOP;
+        if(SHOP) placeBox.innerHTML=`<span class="lc-place-lbl">Dove va</span>`+[["once","🛒","Altri prodotti"],["always","🔁","Ricorrente"],["next","🔜","Prossima volta"]]
+          .map(([k,em,lab])=>`<button type="button" class="chip${lc.place===k?" active":""}" data-lcplace="${k}"><span class="em">${em}</span>${lab}</button>`).join(""); }
       more.hidden=!dirty;
       composer.classList.toggle("open",dirty);
       if(!dirty) return;
@@ -3612,6 +3626,14 @@ function openListDetail(listId){
     node.querySelector("#lcQtyMinus").addEventListener("click",()=>lcStep(-1));
     node.querySelector("#lcQtyPlus").addEventListener("click",()=>lcStep(1));
     input.addEventListener("input",lcPaint); priceInput.addEventListener("input",lcPaint); urlIn.addEventListener("input",lcPaint);
+    if(sizeIn){ sizeIn.addEventListener("input",lcPaint); sizeIn.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); add(); } }); }
+    if(placeBox){ placeBox.addEventListener("mousedown",e=>e.preventDefault());
+      placeBox.addEventListener("click",e=>{ const b=e.target.closest("[data-lcplace]"); if(!b) return; lc.place=b.dataset.lcplace; lcPaint(); }); }
+    if(unitsBox){ unitsBox.innerHTML=["g","kg","ml","l","pz","conf"].map(u=>`<button type="button" data-unit="${u}">${u}</button>`).join("");
+      unitsBox.addEventListener("mousedown",e=>e.preventDefault());
+      unitsBox.addEventListener("click",e=>{ const b=e.target.closest("[data-unit]"); if(!b) return;
+        const n=(/^\s*(\d+(?:[.,]\d+)?)/.exec(sizeIn.value)||[])[1]||(b.dataset.unit==="g"||b.dataset.unit==="ml"?"500":"1");
+        sizeIn.value=`${n} ${b.dataset.unit}`; lcPaint(); }); }
     // Con la tastiera aperta il pannello si porta in cima e resta fermo lì mentre la lista scorre sotto.
     const lcToTop=()=>{ const head=node.querySelector(".sheet-head"); const top=Math.max(0,composer.offsetTop-(head?head.offsetHeight:0)-6);
       if(node.scrollTop>top+4) node.scrollTo({top,behavior:"smooth"}); };
@@ -3641,13 +3663,15 @@ function openListDetail(listId){
       if(lc.aisleManual||(name&&lc.aisle)) extra.aisle=lc.aisleManual?lc.aisle:guessAisle(parseQty(label).text);
       const it=newListItem(label,extra);
       if(lc.qty>1) it.qty=lc.qty;
+      if(sizeIn&&sizeIn.value.trim()) it.size=normSize(sizeIn.value);
       list().items.push(it);
+      if(SHOP&&lc.place!=="once") setItemPlace(list(),it,lc.place);
       lastAddedId=it.id;
       const keepFocus=composer.contains(document.activeElement);
-      input.value=""; priceInput.value=""; urlIn.value="";
-      Object.assign(lc,{qty:1,aisle:"",aisleManual:false,forWhom:"both"});
+      input.value=""; priceInput.value=""; urlIn.value=""; if(sizeIn) sizeIn.value="";
+      Object.assign(lc,{qty:1,aisle:"",aisleManual:false,forWhom:"both",place:"once"});
       save(); lcPaint(); if(keepFocus) input.focus();
-      showToast(url&&!name?"Aggiunto: leggo il prodotto dal link…":`Aggiunto: ${it.qty>1?it.qty+"× ":""}${it.text}`);
+      showToast(url&&!name?"Aggiunto: leggo il prodotto dal link…":`Aggiunto: ${it.qty>1?it.qty+"× ":""}${it.text}${it.size?" · "+it.size:""}${it.always?" · 🔁 ricorrente":it.next?" · 🔜 prossima volta":""}`);
       if(url) enrichListItem(listId,it.id,url);
     }
     lcPaint();
@@ -4659,7 +4683,8 @@ function openItemSummary(listId,itemId){
       ["Aggiunto da",it.addedBy?personName(it.addedBy):(it.via||"")],
     ]:[
       ["Reparto",`${a.emoji} ${a.name}`],
-      ["Quantità",String(it.qty||1)],
+      ["Quantità",it.size||""],
+      ["Pezzi",String(it.qty||1)],
       ["Prezzo", it.price?`${fmt(it.price)}${(it.qty||1)>1?` · ${fmt(it.price*(it.qty||1))} in tutto`:""}`:"non indicato"],
       ["Per chi",who],
       ["Preferito", isFavorite(it.text)?"★ sì":"no"],
@@ -4698,6 +4723,7 @@ function openListItem(listId,itemId){
     }
     const draft={photo:it.photo||"",image:it.image||"",url:it.url||""};
     const nameInput=node.querySelector("#itemNameInput"), priceInput=node.querySelector("#itemPriceInput"), codeInput=node.querySelector("#itemCodeInput");
+    const sizeInput=node.querySelector("#itemSizeInput"); if(sizeInput){ sizeInput.value=it.size||""; const r=sizeInput.closest(".field-row"); if(r) r.hidden=TD; }
     nameInput.value=it.text; priceInput.value=it.price?it.price.toFixed(2).replace(".",","):""; codeInput.value=it.code||"";
     draft.qty=it.qty||1; draft.aisle=it.aisle||guessAisle(it.text); draft.forWhom=it.forWhom||"both";
     const qtyEl=node.querySelector("#itemQty");
@@ -4822,6 +4848,7 @@ function openListItem(listId,itemId){
       const price=parseAmount(priceInput.value);
       Object.assign(it,{text:text.slice(0,120),price:price>0?Math.round(price*100)/100:null,code:cleanCode(codeInput.value),photo:draft.photo,image:draft.image,links:draft.links,url:draft.links[0]?.url||draft.url||"",qty:draft.qty,aisle:draft.aisle,forWhom:draft.forWhom,prio:draft.prio?"high":""});
       if(draft.fav!==isFavorite(it.text)) setFavorite(it.text,draft.fav,draft.aisle);
+      if(sizeInput) it.size=normSize(sizeInput.value);
       if(listKind(l)==="shopping"&&draft.place&&draft.place!==itemPlace(it)) setItemPlace(l,it,draft.place);
       if(!persist()){ showToast("Spazio pieno: togli qualche foto dalle liste"); return; }
       renderCoupleLists(); if(listDetailRefresh) listDetailRefresh(); close();

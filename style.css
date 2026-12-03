@@ -9349,3 +9349,19 @@ html:root body .split-hint.ndp-hint{margin:10px 0 4px;padding:11px 13px;border-r
 /* 1.60.0 — Spesa: "Ricorrenti e prossima volta" */
 .item-place-chips .field-hint{flex:1 0 100%;margin:2px 2px 0;font-size:12px}
 html:root body .list-aisle.ls-next-head{font-weight:800}
+/* 1.61.0 — Aggiunta: quantità del prodotto e "Dove va" (Spesa) */
+#overlayRoot #sheetListDetail #listComposer .lc-size-row{display:grid;gap:5px;margin:6px 0}
+#overlayRoot #sheetListDetail #listComposer .lc-size-row[hidden]{display:none}
+#overlayRoot #sheetListDetail #listComposer .lc-size{display:flex;align-items:center;gap:6px;height:40px;padding:0 10px;border-radius:12px;border:1px solid var(--glass-edge,var(--line));background:var(--glass-row,var(--card));min-width:0}
+#overlayRoot #sheetListDetail #listComposer .lc-size:focus-within{border-color:rgba(228,141,36,.6)}
+#overlayRoot #sheetListDetail #listComposer .lc-size i{font-style:normal;font-size:13px;opacity:.8}
+#overlayRoot #sheetListDetail #listComposer .lc-size input{flex:1 1 auto;min-width:0;height:38px;margin:0;border:0;background:none;color:var(--ink);font:inherit;font-size:16px;outline:none}
+#overlayRoot #sheetListDetail #listComposer .lc-size input::placeholder{font-size:13px}
+.lc-units{display:flex;gap:5px;flex-wrap:wrap}
+.lc-units button{appearance:none;flex:1;min-width:40px;height:30px;border-radius:9px;border:1px solid var(--glass-edge,var(--line));background:color-mix(in srgb,var(--ink) 5%,transparent);color:var(--ink);font:inherit;font-size:13px;font-weight:700;cursor:pointer}
+#overlayRoot #sheetListDetail #listComposer .lc-place{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:6px 0 2px}
+#overlayRoot #sheetListDetail #listComposer .lc-place[hidden]{display:none}
+.lc-place-lbl{font-size:12px;font-weight:800;color:var(--ink-soft);margin-right:2px}
+#overlayRoot #sheetListDetail #listComposer .lc-place .chip{min-height:34px;padding:5px 11px;font-size:13px}
+.list-size{display:inline-block;margin-left:4px;padding:1px 7px;border-radius:99px;font-size:.78em;font-weight:700;color:var(--ink-soft);background:color-mix(in srgb,var(--ink) 7%,transparent);vertical-align:1px}
+html:root body #overlayRoot #sheetListDetail #listComposer .lc-size input{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important}

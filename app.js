@@ -209,7 +209,9 @@ function dietaAddToShopping(lines){
   if(!l){ showToast("Crea prima una lista 🛒 Spesa in Liste"); return -1; }
   const have=new Set(l.items.map(i=>normName(parseQty(i.text).text)));
   let n=0;
-  lines.filter(Boolean).forEach(line=>{ const k=normName(parseQty(line).text); if(!k||have.has(k)) return; have.add(k); l.items.push(newListItem(line)); n++; });
+  lines.filter(Boolean).forEach(line=>{ const k=normName(parseQty(line).text); if(!k) return;
+    if(have.has(k)){ const c=l.items.find(i=>!i.always&&!i.next&&normName(parseQty(i.text).text)===k); if(c){ toShopList(l,c); n++; } return; }
+    have.add(k); l.items.push(toShopList(l,newListItem(line))); n++; });
   if(n){ persist(); renderCoupleLists(); if(listDetailRefresh) listDetailRefresh(); }
   return n;
 }
@@ -704,7 +706,7 @@ function sanitizeCouple(data){
     items:(Array.isArray(l.items)?l.items:[]).filter(i=>i&&i.id).map(i=>({id:String(i.id).slice(0,120),text:String(i.text||"").slice(0,120),price:Number.isFinite(Number(i.price))&&Number(i.price)>0?Math.round(Number(i.price)*100)/100:null,done:!!i.done,
       code:String(i.code||"").replace(/[^0-9A-Za-z-]/g,"").slice(0,32),image:/^https:\/\//.test(String(i.image||""))?String(i.image).slice(0,500):"",url:/^https:\/\//.test(String(i.url||""))?String(i.url).slice(0,500):"",
       photo:/^data:image\/(jpeg|png|webp);base64,/.test(String(i.photo||""))&&String(i.photo).length<300000?String(i.photo):/^idb:[\w-]{1,120}$/.test(String(i.photo||""))?String(i.photo):"",
-      always:!!i.always,next:!!i.next&&!i.always,size:normSize(i.size),qty:Math.min(99,Math.max(1,Math.round(Number(i.qty)||1))),aisle:typeof i.aisle==="string"?i.aisle.slice(0,20):"",forWhom:["a","b"].includes(i.forWhom)?i.forWhom:"both",addedBy:["a","b"].includes(i.addedBy)?i.addedBy:"",via:typeof i.via==="string"?i.via.slice(0,20):"",counted:/^\d{4}-\d{2}-\d{2}$/.test(String(i.counted||""))?String(i.counted):"",boughtAt:/^\d{4}-\d{2}-\d{2}T[\d:.]+Z?$/.test(String(i.boughtAt||""))?String(i.boughtAt):"",due:/^\d{4}-\d{2}-\d{2}$/.test(String(i.due||""))?String(i.due):"",doneBy:["a","b"].includes(i.doneBy)?i.doneBy:"",repeat:["daily","weekly","biweekly","monthly"].includes(i.repeat)?i.repeat:"",lastDone:/^\d{4}-\d{2}-\d{2}T/.test(String(i.lastDone||""))?String(i.lastDone).slice(0,30):"",lastDoneBy:["a","b"].includes(i.lastDoneBy)?i.lastDoneBy:"",prio:i.prio==="high"?"high":""})),
+      always:!!i.always,next:!!i.next&&!i.always,oneOff:!!i.oneOff&&!!i.next&&!i.always,size:normSize(i.size),qty:Math.min(99,Math.max(1,Math.round(Number(i.qty)||1))),aisle:typeof i.aisle==="string"?i.aisle.slice(0,20):"",forWhom:["a","b"].includes(i.forWhom)?i.forWhom:"both",addedBy:["a","b"].includes(i.addedBy)?i.addedBy:"",via:typeof i.via==="string"?i.via.slice(0,20):"",counted:/^\d{4}-\d{2}-\d{2}$/.test(String(i.counted||""))?String(i.counted):"",boughtAt:/^\d{4}-\d{2}-\d{2}T[\d:.]+Z?$/.test(String(i.boughtAt||""))?String(i.boughtAt):"",due:/^\d{4}-\d{2}-\d{2}$/.test(String(i.due||""))?String(i.due):"",doneBy:["a","b"].includes(i.doneBy)?i.doneBy:"",repeat:["daily","weekly","biweekly","monthly"].includes(i.repeat)?i.repeat:"",lastDone:/^\d{4}-\d{2}-\d{2}T/.test(String(i.lastDone||""))?String(i.lastDone).slice(0,30):"",lastDoneBy:["a","b"].includes(i.lastDoneBy)?i.lastDoneBy:"",prio:i.prio==="high"?"high":""})),
     sortMode:l.sortMode==="manual"?"manual":"aisle",
     kind:["shopping","list","todo"].includes(l.kind)?l.kind:((typeof l.restockOnExit==="boolean"?l.restockOnExit:/spesa|supermercat/i.test(String(l.name||"")))?"shopping":"list"),
     doneLog:(Array.isArray(l.doneLog)?l.doneLog:[]).filter(x=>x&&x.id&&x.text&&/^\d{4}-\d{2}-\d{2}T/.test(String(x.at||""))).map(x=>({id:String(x.id).slice(0,120),itemId:String(x.itemId||"").slice(0,120),text:String(x.text).slice(0,120),at:String(x.at).slice(0,30),by:["a","b"].includes(x.by)?x.by:""})).sort((a,b)=>a.at.localeCompare(b.at)).slice(-LOG_MAX),
@@ -3090,7 +3092,7 @@ function openPurchasesMonth(){
   });
 }
 /* v1.29.0 — Un colore per reparto: le schede dei prodotti si riconoscono a colpo d'occhio. */
-const AISLE_COLORS={frutta:"#4CAF6A",pane:"#D2A04C",latte:"#E3C04A",carne:"#D9625B",dispensa:"#C9853D",surgelati:"#4FB3D9",bevande:"#3D8FD9",casa:"#8E7CC3",igiene:"#D47AB5",animali:"#A57B5A",bimbi:"#EE97B2",salute:"#3FB38E",casalinghi:"#9A8F80",biancheria:"#7C8FD1",elettro:"#6B88A8",abbigliamento:"#C46FA0",cartoleria:"#E0A030",altro:"#8A9490"};
+const AISLE_COLORS={frutta:"#4CAF6A",pane:"#D2A04C",latte:"#E3C04A",carne:"#D9625B",dispensa:"#C9853D",surgelati:"#4FB3D9",bevande:"#3D8FD9",casa:"#8E7CC3",igiene:"#D47AB5",animali:"#A57B5A",bimbi:"#EE97B2",salute:"#3FB38E",casalinghi:"#9A8F80",biancheria:"#7C8FD1",elettro:"#6B88A8",abbigliamento:"#C46FA0",cartoleria:"#E0A030",fresco:"#E8784A",colazione:"#A0673F",snack:"#E9A81F",tabacchi:"#6F7470","fai-da-te":"#7E9B5B","tempo-libero":"#D46A8C",altro:"#8A9490"};
 function aisleColor(key){ return AISLE_COLORS[key]||AISLE_COLORS.altro; }
 var listDetailRefresh=null;
 function listCategoryFor(l){
@@ -3107,16 +3109,22 @@ const AISLES=[
      tutto senza accenti. */
   ["frutta","🥦","Frutta e verdura",String.raw`mel[ae]\b|banan\w*|aranc\w*|mandarin\w*|clementin\w*|limon\w*|per[ae]\b|frutta|frutti di bosco|kiwi|uva\b|fragol\w*|insalat\w*|lattug\w*|songino|valeriana|pomodor\w*|pomodorin\w*|zucchin\w*|zucca|carot\w*|patat[ae]\b|patate\b|cipoll\w*|scalogno|aglio|peperon\w*|melanzan\w*|verdur\w*|ortaggi|spinac\w*|bietol\w*|broccol\w*|cavol\w*|verza|cime di rapa|fungh\w*|champignon|basilic\w*|prezzemol\w*|rosmarino|salvia|avocado|finocch\w*|sedano|rucola|radicchio|ananas|pesche\b|albicocc\w*|susine|prugne|cocomer\w*|anguria|melone|mirtill\w*|lampon\w*|more\b|ciliegi\w*|fichi|cachi|castagne|datteri|mango|papaya|lime\b|pompelmo|germogli|asparagi|piselli freschi|fave|carciof\w*|cetriol\w*|ravanelli|porri|zenzero|peperoncin\w*`],
   ["pane","🥖","Pane e forno",String.raw`pane\b|pane integrale|pancarre|pan ?carre|panin\w*|michette|rosette|baguette|focacc\w*|grissin\w*|piadin\w*|tortillas|cornett\w*|brioche|croissant|fette biscottate|tramezzin\w*|pizza bianca|pizza margherita|schiacciata|crostini|taralli|pan di spagna|pandoro|panettone|colomba`],
-  ["latte","🧀","Latticini e uova",String.raw`latte\b|latte intero|latte scremato|latte di (soia|avena|mandorla|riso|cocco)|bevanda (di|alla) (soia|avena|mandorla)|yogurt\w*|yoghurt|burro|margarina|formagg\w*|mozzarell\w*|fiordilatte|parmigian\w*|grana\b|padano|ricott\w*|uov[ao]\b|uova\b|panna\b|panna da cucina|stracchin\w*|crescenza|squacquerone|scamorz\w*|provola|caciotta|asiago|fontina|emmental|edamer|cheddar|philadelphia|mascarpon\w*|gorgonzol\w*|pecorin\w*|taleggio|brie|camembert|feta|burrata|kefir|skyr|mozzarelline|sottilette`],
-  ["carne","🥩","Carne, pesce e salumi",String.raw`pollo|petto di pollo|manzo|maiale|carne\w*|macinat\w*|salsicc\w*|prosciutt\w*|crudo\b|cotto\b|salame|bresaol\w*|mortadell\w*|wurstel|tacchin\w*|pesce|salmone|merluzz\w*|platessa|orata|branzino|spigola|tonno fresco|gamber\w*|affettat\w*|speck|hamburger|svizzere|bistecc\w*|fettine|arrosto|spezzatino|vitello|cotolett\w*|polpo|calamar\w*|seppie|cozze|vongole|acciughe|alici|baccala|stocc?afisso|coniglio|agnello|anatra|lardo|pancetta|guanciale|coppa\b|porchetta|nuggets|cordon bleu`],
-  ["dispensa","🥫","Dispensa",String.raw`pasta\b|pasta integrale|spaghett\w*|penne\b|fusilli|rigatoni|farfalle|tagliatelle|lasagne|gnocchi|couscous|riso\b|risotto|orzo|farro|quinoa|farina\w*|semola|zucchero|dolcificante|sale\b|olio\b|olio di oliva|olio di semi|aceto\w*|caff[e]\w*|cialde|capsule|the\b|te\b|tisan\w*|camomilla|biscott\w*|cereali|muesli|fiocchi d'avena|avena|marmellat\w*|confettura|nutella|crema spalmabile|tonno\b|sgombro|passata|pelati|polpa di pomodoro|concentrato di pomodoro|legumi|ceci|fagioli|lenticchi\w*|piselli\b|mais\b|sugo\b|ragu|pesto|spezie|origano|curry|paprika|cannella|noce moscata|curcuma|miele|cioccolat\w*|cacao|snack|patatine|crackers|schiacciatine|lievito|bicarbonato|brodo|dado\b|maionese|ketchup|senape|salsa\w*|olive|capperi|sottaceti|sottoli|gallette|fette\b|pangrattato|pan grattato|noci|mandorle|nocciole|pistacchi|arachidi|anacardi|uvetta|frutta secca|merendine|wafer|caramelle|chewing ?gum|budino|preparato per`],
+  ["latte","🧀","Latticini e uova",String.raw`latte\b|latte intero|latte scremato|latte di (soia|avena|mandorla|riso|cocco)|bevanda (di|alla) (soia|avena|mandorla)|yogurt\w*|yoghurt|burro|margarina|formagg\w*|mozzarell\w*|fiordilatte|parmigian\w*|grana\b|padano|ricott\w*|uov[ao]\b|uova\b|panna\b|panna da cucina|stracchin\w*|crescenza|squacquerone|scamorz\w*|provola|caciotta|asiago|fontina|emmental|edamer|cheddar|philadelphia|mascarpon\w*|gorgonzol\w*|pecorin\w*|taleggio|brie|camembert|feta|burrata|kefir|skyr|mozzarelline|sottilette|latte di (avena|soia|mandorla|riso)`],
+  ["carne","🥩","Carne, pesce e salumi",String.raw`pollo|petto di pollo|manzo|maiale|carne\w*|carne macinata|macinato( di (manzo|maiale|vitello|pollo|tacchino|misto))?|salsicc\w*|prosciutt\w*|crudo\b|cotto\b|salame|bresaol\w*|mortadell\w*|wurstel|tacchin\w*|pesce|salmone|merluzz\w*|platessa|orata|branzino|spigola|tonno fresco|gamber\w*|affettat\w*|speck|hamburger|svizzere|bistecc\w*|fettine|arrosto|spezzatino|vitello|cotolett\w*|polpo|calamar\w*|seppie|cozze|vongole|acciughe|alici|baccala|stocc?afisso|coniglio|agnello|anatra|lardo|pancetta|guanciale|coppa\b|porchetta|nuggets|cordon bleu`],
+  /* 1.62.0 — la vecchia Dispensa era troppo grande: colazione e dolci, snack e aperitivo, gastronomia e pasta fresca
+     e tabacchi hanno il loro reparto. Stanno PRIMA della Dispensa: a parità di lunghezza vince il reparto più specifico. */
+  ["fresco","🥟","Gastronomia e pasta fresca",String.raw`ravioli|tortellini|tortelloni|cappelletti|agnolotti|gnocchi( di patate)?|pasta fresca|pasta ripiena|hummus|tofu|tempeh|seitan|sushi|insalata di riso|insalata russa|piatti pronti|piatto pronto|lasagne pronte|polpette|arancin\w*|supplì|suppli|pizza (fresca|al taglio)|pasta sfoglia|pasta brisee|pasta frolla|pasta per pizza|impasto per pizza|gastronomia|rosticceria|pollo arrosto|olive (verdi|nere|taggiasche)? ?(della gastronomia)|insalata pronta|zuppa pronta|vellutata|minestrone fresco|guacamole|salsa tzatziki|tzatziki`],
+  ["colazione","🥐","Colazione e dolci",String.raw`caff[e]\w*|caffe macinato|caffe in grani|caffe solubile|orzo solubile|cialde|capsule|capsule nespresso|the\b|te\b|tisan\w*|camomilla|biscott\w*|cereali|muesli|granola|fiocchi d'avena|fiocchi di avena|corn ?flakes|marmellat\w*|confettura|nutella|crema spalmabile|miele|fette biscottate|merendine|wafer|budino|cioccolat\w*|cacao|caramelle|chewing ?gum|gomme da masticare|torta|crostata|plumcake|plum cake|muffin|pan di stelle|gocciole|zucchero a velo|preparato per (torta|dolci|pancake)|pancake|sciroppo d'acero`],
+  ["snack","🍿","Snack e aperitivo",String.raw`snack|patatine|crackers|cracker|schiacciatine|taralli|grissini stirati|salatini|popcorn|pop corn|noci|mandorle|nocciole|pistacchi|arachidi|anacardi|uvetta|frutta secca|frutta disidratata|olive|barrett\w*|barrette proteiche|chips|tortilla chips|nachos|gallette`],
+  ["tabacchi","🚬","Tabacchi",String.raw`sigarett\w*|tabacco|cartine|filtri|accendin\w*|fiammifer\w*|terea|heets|iqos|glo\b|neo\b|liquido (per |sigaretta )?(elettronica|svapo)|svapo|pod\b|pods|e-?cig`],
+  ["dispensa","🥫","Pasta, riso e dispensa",String.raw`pasta\b|pepe\b|polenta|salsa di soia|sale grosso|olio extravergine|zucchero di canna|aceto balsamico|riso basmati|riso integrale|pasta integrale|spaghett\w*|penne\b|fusilli|rigatoni|farfalle|tagliatelle|lasagne|gnocchi|couscous|riso\b|risotto|orzo|farro|quinoa|farina\w*|semola|zucchero|dolcificante|sale\b|olio\b|olio di oliva|olio di semi|aceto\w*|caff[e]\w*|cialde|capsule|the\b|te\b|tisan\w*|camomilla|biscott\w*|cereali|muesli|fiocchi d'avena|avena|marmellat\w*|confettura|nutella|crema spalmabile|tonno\b|sgombro|passata|pelati|polpa di pomodoro|concentrato di pomodoro|legumi|ceci|fagioli|lenticchi\w*|piselli\b|mais\b|sugo\b|ragu|pesto|spezie|origano|curry|paprika|cannella|noce moscata|curcuma|miele|cioccolat\w*|cacao|snack|patatine|crackers|schiacciatine|lievito|bicarbonato|brodo|dado\b|maionese|ketchup|senape|salsa\w*|olive|capperi|sottaceti|sottoli|gallette|fette\b|pangrattato|pan grattato|noci|mandorle|nocciole|pistacchi|arachidi|anacardi|uvetta|frutta secca|merendine|wafer|caramelle|chewing ?gum|budino|preparato per`],
   ["surgelati","🧊","Surgelati",String.raw`surgelat\w*|gelat\w*|bastoncin\w*|frozen|ghiaccio|piselli surgelati|minestrone surgelato|pizza surgelata|sofficini|cubetti di ghiaccio`],
-  ["bevande","🥤","Bevande",String.raw`acqua\b|acqua frizzante|acqua naturale|birr\w*|vino\b|vino rosso|vino bianco|succo\w*|coca ?cola|pepsi|fanta|sprite|aranciata|chinotto|gassosa|bibit\w*|spumante|prosecco|champagne|the freddo|te freddo|energy drink|red bull|sciroppo|amaro|liquore|grappa|gin\b|vodka|rum\b|whisky|tequila|aperol|campari|spritz|tonica|ginger`],
-  ["casa","🧽","Casa e pulizia",String.raw`detersiv\w*|detergente|ammorbident\w*|candeggin\w*|sgrassat\w*|sgrassatore|spugn\w*|paglietta|carta igienica|scottex|carta (da )?cucina|sacchett\w*|sacchi (della|per) (spazzatura|immondizia)|alluminio|pellicola|carta forno|lampadin\w*|pile\b|batterie\b|tovagliol\w*|piatti di carta|bicchieri di carta|posate di plastica|scopa\b|paletta|mocio|panno\b|panni\b|panno carta|panni cattura polvere|anticalcare|brillantante|sale per lavastoviglie|pastiglie (per la )?lavastoviglie|detersivo (per i |per la )?(piatti|lavatrice|lavastoviglie)|ammoniaca|alcol\b|acido citrico|aceto bianco|insetticid\w*|deodorante per ambienti|profumatore|ricarica\w* (per )?(scopa|mocio)|guanti (di|in) lattice|sacco aspirapolvere|filtri?`],
-  ["igiene","🧴","Igiene e cura",String.raw`shampoo|balsamo|bagnoschiuma|docciaschiuma|sapone\w*|dentifric\w*|spazzolin\w*|deodorant\w*|rasoi\w*|schiuma da barba|assorbent\w*|salvaslip|cotton\w*|dischetti struccanti|crema\b|crema (viso|mani|corpo|solare)|struccant\w*|salviett\w*|fazzolett\w*|cerott\w*|collutorio|lamette|profumo|filo interdentale|tampon\w*|gel doccia|lacca|schiuma per capelli|tinta per capelli|pinzette|forbicine|tagliaunghie|smalto|acetone|protezione solare|doposole`],
-  ["animali","🐾","Animali",String.raw`crocchett\w*|lettiera|cibo per (cane|cani|gatto|gatti)|scatolett\w*|snack per (cane|cani|gatto|gatti)|guinzaglio|collare antipulci|antipulci|osso per cani|tiragraffi|paletta per (cane|bisogni)`],
+  ["bevande","🥤","Bevande",String.raw`acqua\b|succo di frutta|succhi di frutta|spremuta|acqua frizzante|acqua naturale|birr\w*|vino\b|vino rosso|vino bianco|succo\w*|coca ?cola|pepsi|fanta|sprite|aranciata|chinotto|gassosa|bibit\w*|spumante|prosecco|champagne|the freddo|te freddo|energy drink|red bull|sciroppo|amaro|liquore|grappa|gin\b|vodka|rum\b|whisky|tequila|aperol|campari|spritz|tonica|ginger`],
+  ["casa","🧽","Casa e pulizia",String.raw`sacchi spazzatura|sacchetti spazzatura|sacchi immondizia|stuzzicadenti|profumatore( ambiente)?|deodorante per ambienti|detersiv\w*|detergente|ammorbident\w*|candeggin\w*|sgrassat\w*|sgrassatore|spugn\w*|paglietta|carta igienica|scottex|carta (da )?cucina|sacchett\w*|sacchi (della|per) (spazzatura|immondizia)|alluminio|pellicola|carta forno|lampadin\w*|pile\b|batterie\b|tovagliol\w*|piatti di carta|bicchieri di carta|posate di plastica|scopa\b|paletta|mocio|panno\b|panni\b|panno carta|panni cattura polvere|anticalcare|brillantante|sale per lavastoviglie|pastiglie (per la )?lavastoviglie|detersivo (per i |per la )?(piatti|lavatrice|lavastoviglie)|ammoniaca|alcol\b|acido citrico|aceto bianco|insetticid\w*|deodorante per ambienti|profumatore|ricarica\w* (per )?(scopa|mocio)|guanti (di|in) lattice|sacco aspirapolvere|filtri?`],
+  ["igiene","🧴","Igiene e cura",String.raw`lenti a contatto|liquido per lenti|soluzione per lenti|cotton fioc|shampoo|balsamo|bagnoschiuma|docciaschiuma|sapone\w*|dentifric\w*|spazzolin\w*|deodorant\w*|rasoi\w*|schiuma da barba|assorbent\w*|salvaslip|cotton\w*|dischetti struccanti|crema\b|crema (viso|mani|corpo|solare)|struccant\w*|salviett\w*|fazzolett\w*|cerott\w*|collutorio|lamette|profumo|filo interdentale|tampon\w*|gel doccia|lacca|schiuma per capelli|tinta per capelli|pinzette|forbicine|tagliaunghie|smalto|acetone|protezione solare|doposole`],
+  ["animali","🐾","Animali",String.raw`croccantini|cibo (per )?(il )?(gatt[oi]|can[ei])|umido per (gatti|cani)|sabbia per gatti|crocchett\w*|lettiera|cibo per (cane|cani|gatto|gatti)|scatolett\w*|snack per (cane|cani|gatto|gatti)|guinzaglio|collare antipulci|antipulci|osso per cani|tiragraffi|paletta per (cane|bisogni)`],
   ["bimbi","🍼","Bambini",String.raw`pannolin\w*|omogeneizzat\w*|latte in polvere|latte di crescita|biberon|ciuccio|tettarella|salviettine|pappa\b|pastina|seggiolone|passeggino|fasciatoio|scalda ?biberon|bavaglin\w*|crema cambio|pasta all'ossido|sterilizzatore`],
-  ["salute","💊","Farmacia e salute",String.raw`integrator\w*|vitamin\w*|multivitaminico|magnesio|potassio|ferro \(integratore\)|omega ?3|probiotic\w*|fermenti lattici|aspirina|tachipirina|paracetamolo|ibuprofene|oki\b|moment\b|brufen|antinfiammatori\w*|antistaminic\w*|antidolorific\w*|sciroppo per la tosse|pastiglie per la gola|spray nasale|collirio|termometro|mascherine|ffp2|siringhe|garze|bende|disinfettante|amuchina|acqua ossigenata|pomata|crema antibiotica|lassativ\w*|gastroprotettore|maalox|enterogermina|sali minerali|cuscinetti|plantari|test di gravidanza|tampone rapido`],
+  ["salute","💊","Farmacia e salute",String.raw`proteine( whey| in polvere)?|whey|creatina|integrator\w*|vitamin\w*|multivitaminico|magnesio|potassio|ferro \(integratore\)|omega ?3|probiotic\w*|fermenti lattici|aspirina|tachipirina|paracetamolo|ibuprofene|oki\b|moment\b|brufen|antinfiammatori\w*|antistaminic\w*|antidolorific\w*|sciroppo per la tosse|pastiglie per la gola|spray nasale|collirio|termometro|mascherine|ffp2|siringhe|garze|bende|disinfettante|amuchina|acqua ossigenata|pomata|crema antibiotica|lassativ\w*|gastroprotettore|maalox|enterogermina|sali minerali|cuscinetti|plantari|test di gravidanza|tampone rapido`],
   ["casalinghi","🍽️","Cucina e tavola",String.raw`pentol\w*|padell\w*|tegame|casseruola|coperchio|posate\b|forchett\w*|coltell\w*|cucchia\w*|piatti\b|piatto fondo|bicchier\w*|tazz\w*|tazzine|caraff\w*|brocca|vassoio|tagliere|mestolo|schiumarola|scolapasta|colino|apribottiglie|cavatappi|apriscatole|contenitor\w*|barattol\w*|tupperware|teglia|stampo|pirofila|grattugia|frusta da cucina|matterello|guanti da forno|presine|tovaglia|tovagliette|strofinacci|canovacci|portasapone|portarotolo|set di piatti|servizio di piatti|insalatiera|zuccheriera|oliera|macinapepe|termos|borraccia|lunch box|ciotol\w*`],
   ["biancheria","🛏️","Biancheria e arredo",String.raw`lenzuol\w*|federa|federe|copripiumino|piumon\w*|trapunta|coperta|plaid|cuscin\w*|materass\w*|coprimaterasso|topper|asciugaman\w*|accappatoio da bagno|telo mare|tend\w*|tappeto|tappeti|tappetino|zerbino|tovaglia da tavola|runner|copridivano|sedia\b|sgabello|scaffale|mensola|appendiabiti|gruccia|grucce|stendibiancheria|cesto (della|per la) biancheria|specchio|cornice|quadro\b|vaso da fiori|candela|candele|portacandele|vaso\b|vasi\b|lampada da tavolo|abat ?jour|paralume`],
   ["elettro","🔌","Elettrodomestici ed elettronica",String.raw`aspirapolvere|aspira ?polvere|scopa elettrica|robot (aspira\w*|da cucina|lavapavimenti)|lavapavimenti|idropulitrice|macchin(a|etta) (da|del|per) (caff\w*|pane|cucire)|macchina caff\w*|frullator\w*|minipimer|mixer|planetaria|impastatrice|tostapane|tostiera|bollitore|microonde|friggitrice|air ?fryer|forno elettrico|fornetto|piastra elettrica|ferro da stiro|asse da stiro|ferro a vapore|phon\b|fon\b|asciugacapelli|piastra per capelli|arricciacapelli|rasoio elettrico|tagliacapelli|spazzolino elettrico|idropulsore|ventilator\w*|stufa\w*|condizionator\w*|climatizzatore|deumidificator\w*|umidificator\w*|purificator\w*|lavatrice|asciugatrice|lavastoviglie|frigorifero|frigo\b|congelator\w*|cappa\b|piano cottura|forno a incasso|televisor\w*|tv\b|smart ?tv|monitor|computer|portatile|notebook|pc\b|tablet|ipad|iphone|smartphone|telefono|cellulare|caricator\w*|caricabatterie|power ?bank|cavo\b|cavetto|adattator\w*|presa multipla|ciabatta elettrica|prolunga|cuffie|auricolari|airpods|cassa bluetooth|altoparlante|soundbar|stampante|cartucc\w*|toner|mouse|tastiera|hard disk|ssd\b|chiavetta usb|penna usb|router|modem|ripetitore wifi|telecomando|lampadina smart|faretto|striscia led|smart ?watch|bilancia pesapersone|bilancia da cucina|sveglia|proiettore|console|playstation|xbox|nintendo|fotocamera|action cam|droni?`],
@@ -3126,7 +3134,7 @@ const AISLES=[
   ["tempo-libero","🎁","Tempo libero e regali",String.raw`libro\b|libri\b|romanzo|rivista|giornale|fumetto|gioc[oh]\w*|giocattol\w*|puzzle|carte da gioco|gioco da tavolo|lego|pallone|palla\b|bicicletta|monopattino|casco\b|tappetino yoga|manubri|pesi\b|corda per saltare|borraccia sportiva|regal\w*|biglietto (di )?auguri|carta regalo|fiocco|candeline|palloncin\w*|addobbi|decorazioni|albero di natale|presepe|fiori\b|bouquet|mazzo di fiori|profumo regalo|buono regalo|gift card`],
 ];
 /* Ordine di visualizzazione: prima i reparti del supermercato, poi la casa, infine il resto. */
-const AISLE_ORDER=["frutta","pane","latte","carne","dispensa","surgelati","bevande","casa","igiene","bimbi","salute","animali","casalinghi","biancheria","elettro","abbigliamento","fai-da-te","cartoleria","tempo-libero"];
+const AISLE_ORDER=["frutta","pane","fresco","latte","carne","colazione","dispensa","snack","surgelati","bevande","casa","igiene","bimbi","salute","animali","casalinghi","biancheria","elettro","abbigliamento","fai-da-te","cartoleria","tempo-libero","tabacchi"];
 function aisleKeys(){
   const have=AISLES.map(a=>a[0]);
   return [...AISLE_ORDER.filter(k=>have.includes(k)),...have.filter(k=>!AISLE_ORDER.includes(k)),"altro"];
@@ -3197,19 +3205,37 @@ function normSize(v){
   const u={g:"g",gr:"g",grammi:"g",kg:"kg",ml:"ml",cl:"cl",l:"l",lt:"l",litro:"l",litri:"l",pz:"pz",pezzi:"pz"}[m[2].toLowerCase()]||"conf";
   return `${m[1].replace(".",",")} ${u}`;
 }
+/* 1.62.0 — LISTA SPESA RIFATTA. In testa "Lista della spesa" (quello da prendere): i ricorrenti + le cose per la
+   prossima volta, in un elenco solo. Sotto "Altri prodotti": l'elenco dei prodotti che comprate ogni tanto, non da
+   prendere adesso (tocca ＋ per metterne uno nella lista). Quando si spunta un prodotto resta al suo posto con la ✓;
+   uscendo dalla lista (o con "Fine spesa"): i ricorrenti tornano da prendere, quelli presi da Altri prodotti ci
+   tornano, quelli aggiunti solo per questa volta (oneOff) spariscono (restano negli Acquisti 🕘).
+   "always" = ricorrente · "next" = nella lista per la prossima volta · "once" = in Altri prodotti. */
+/* nella Spesa un prodotto aggiunto (preferiti, incolla, dieta, foto…) va nella lista della spesa */
+function toShopList(l,it){ if(l&&it&&listKind(l)==="shopping"&&!it.always&&!it.next){ it.next=true; it.oneOff=false; it.done=false; } return it; }
 function itemPlace(it){ return it.always?"always":it.next?"next":"once"; }
-function setItemPlace(list,it,place){
+function setItemPlace(list,it,place,{oneOff=false}={}){
   if(!list||!it) return;
   const k=normName(parseQty(it.text).text);
   list.template=(list.template||[]).filter(t=>normName(parseQty(t).text)!==k);
-  it.always=place==="always"; it.next=place==="next";
+  it.always=place==="always"; it.next=place==="next"; it.oneOff=place==="next"&&!!oneOff;
+  if(place==="once") it.done=false;
   if(it.always) list.template.push(it.qty>1?`${it.qty} ${it.text}`:it.text);
 }
-const ITEM_PLACES={always:["🔁","Ricorrente","torna ogni volta, anche dopo averlo comprato"],next:["🔜","Prossima volta","da prendere alla prossima spesa, una volta sola"],once:["🛒","In generale","da acquistare quando capita"]};
+/* fine spesa: cosa succede ai prodotti presi (solo nella lista Spesa) */
+function shopRestock(l,arr){
+  const del=[];
+  (arr||[]).forEach(i=>{
+    if(i.always){ i.done=false; i.counted=""; }
+    else if(i.next&&i.oneOff) del.push(i.id);
+    else { i.next=false; i.oneOff=false; i.done=false; i.counted=""; }
+  });
+  if(del.length){ markDeleted(del); l.items=l.items.filter(i=>!del.includes(i.id)); }
+}
+const ITEM_PLACES={always:["🔁","Ricorrente","sempre nella lista della spesa: dopo l'acquisto torna da prendere"],next:["🛒","Prossima volta","nella lista della spesa per questa volta; dopo l'acquisto torna in Altri prodotti"],once:["📦","Altri prodotti","nell'elenco dei prodotti, non da prendere adesso"]};
 function markBought(list,it){
   if(!list||!it||it.counted) return;
   if(isTodoList(list)){ it.counted=todayISO(); it.boughtAt=new Date().toISOString(); it.doneBy=myPerson()||""; logTodoDone(list,it,it.boughtAt); return; }
-  if(it.next) it.next=false; /* 1.60.0 — "prossima volta" vale per una spesa sola */
   if(!list.history||typeof list.history!=="object") list.history={};
   const k=historyKey(it.text); if(!k||k.startsWith("carico")) return;
   const today=todayISO();
@@ -3263,7 +3289,7 @@ function restoreTrashEntry(list,entryId){
   const e=list.trash.splice(i,1)[0];
   markDeleted(e.id); // la voce del cestino non torna con la sincronizzazione
   const it=newListItem(e.text,{aisle:e.aisle,price:e.price,forWhom:e.forWhom,url:e.url,image:e.image}); it.qty=e.qty||1;
-  list.items.push(it); return it;
+  list.items.push(toShopList(list,it)); return it;
 }
 // Compatibilità con i punti che "chiudono" la spesa: conta solo ciò che non è già stato contato.
 function recordPurchased(list,items){ items.forEach(i=>markBought(list,i)); }
@@ -3343,7 +3369,7 @@ function openFavorites(listId,onAdded){
     addBtn.addEventListener("click",()=>{
       const l=state.lists.find(x=>x.id===listId); if(!l) return close();
       const favs=(state.favorites||[]).filter(f=>picked.has(f.id));
-      favs.forEach(f=>l.items.push(newListItem(f.text,{aisle:f.aisle||guessAisle(f.text)})));
+      favs.forEach(f=>l.items.push(toShopList(l,newListItem(f.text,{aisle:f.aisle||guessAisle(f.text)}))));
       persist(); close(); onAdded&&onAdded(favs.length);
     });
     paint();
@@ -3352,7 +3378,10 @@ function openFavorites(listId,onAdded){
 let openSwipeRow=null;
 function openListDetail(listId){
   // v1.19.0 — riclassifica i prodotti finiti in "Altro" con i reparti nuovi (es. aspirapolvere).
-  { const l0=state.lists.find(l=>l.id===listId); let ch=false; (l0?.items||[]).forEach(i=>{ if(!i.aisle||i.aisle==="altro"){ const g=guessAisle(i.text); if(g!=="altro"&&g!==i.aisle){ i.aisle=g; ch=true; } } }); if(ch) persist(); }
+  { const l0=state.lists.find(l=>l.id===listId); let ch=false;
+    /* 1.62.0 — una volta per lista: i prodotti della vecchia Dispensa passano nei reparti nuovi (colazione, snack, fresco, tabacchi) */
+    let re162=false; try{ const k="noidue_aisle162_"+listId; re162=!localStorage.getItem(k); if(re162) localStorage.setItem(k,"1"); }catch(e){}
+    (l0?.items||[]).forEach(i=>{ if(!i.aisle||i.aisle==="altro"||(re162&&i.aisle==="dispensa")){ const g=guessAisle(i.text); if(g!=="altro"&&g!==i.aisle){ i.aisle=g; ch=true; } } }); if(ch) persist(); }
   openSheet("tpl-list-detail",(node,close)=>{
     const input=node.querySelector("#listItemInput"), priceInput=node.querySelector("#listPriceInput");
     const list=()=>state.lists.find(l=>l.id===listId);
@@ -3368,7 +3397,7 @@ function openListDetail(listId){
       const cur=itemPlace(it);
       const items=Object.entries(ITEM_PLACES).map(([k,[em,lab,sub]])=>({key:k,emoji:em,label:lab,sub,active:k===cur}));
       const pick=k=>{ if(!ITEM_PLACES[k]||k===cur) return; setItemPlace(l,it,k); save();
-        showToast(k==="always"?`🔁 “${it.text}” tra i ricorrenti`:k==="next"?`🔜 “${it.text}” per la prossima volta`:`🛒 “${it.text}” da acquistare in generale`); };
+        showToast(k==="always"?`🔁 “${it.text}” ricorrente nella lista della spesa`:k==="next"?`🛒 “${it.text}” nella lista della spesa`:`📦 “${it.text}” in Altri prodotti`); };
       if(window.SuitePop&&anchor) openPick(anchor,it.text,items,pick); else pick(cur==="always"?"once":"always");
     }
     // v1.49.0 — filtro per persona (to-do), modalità negozio, suggerimento dei gesti solo le prime volte.
@@ -3404,14 +3433,15 @@ function openListDetail(listId){
       wrap.innerHTML=`<span class="list-actions" aria-hidden="true"><button type="button" class="list-act-edit" tabindex="-1" aria-label="Modifica"><span class="la-ico">✎</span><small>Modifica</small></button><button type="button" class="list-act-fav${fav?" on":""}" tabindex="-1" aria-label="${fav?"Togli dai preferiti":"Aggiungi ai preferiti"}"><span class="la-ico">${fav?"★":"☆"}</span><small>${fav?"Togli":"Preferito"}</small></button><button type="button" class="list-act-del" tabindex="-1" aria-label="Elimina"><span class="la-ico">🗑️</span><small>Elimina</small></button></span>`;
       const row=document.createElement("div");
       wrap.appendChild(row);
-      row.className="list-item"+(it.done?" done":"");
+      const CAT=SHOP&&!it.always&&!it.next;
+      row.className="list-item"+(it.done&&!CAT?" done":"")+(CAT?" ls-cat":"")+(SHOP&&it.always?" ls-rec":"");
       row.style.setProperty("--ac",aisleColor(it.aisle||guessAisle(it.text)));
       row.setAttribute("role","button"); row.tabIndex=0;
       const pic=photoSrc(it.photo)||it.image||(Array.isArray(it.links)?it.links.find(k=>k.image)?.image:"")||"";
       const who=(it.forWhom==="a"||it.forWhom==="b"?`<small class="list-for" style="color:${safeColor(personColor(it.forWhom))}">solo ${escapeHtml(personName(it.forWhom))}</small>`:"")
         +(it.addedBy&&it.addedBy!==myPerson()?`<small class="list-by" style="color:${safeColor(personColor(it.addedBy))}">da ${escapeHtml(personName(it.addedBy))}</small>`:it.via?`<small class="list-by">da ${escapeHtml(it.via)}</small>`:"");
-      row.innerHTML=`<span class="list-swipe-bg" aria-hidden="true"><span>${it.done?"↩︎ Da comprare":"✓ Acquistato"}</span><span></span></span>
-        <button type="button" class="list-check-btn" aria-label="${it.done?"Rimetti da comprare":"Segna come acquistato"}: ${escapeHtml(it.text)}"><span class="list-check" aria-hidden="true">${it.done?"✓":""}</span></button>
+      row.innerHTML=`<span class="list-swipe-bg" aria-hidden="true"><span>${CAT?"＋ Nella lista":it.done?"↩︎ Da comprare":"✓ Acquistato"}</span><span></span></span>
+        <button type="button" class="list-check-btn" aria-label="${CAT?"Metti nella lista della spesa":it.done?"Rimetti da comprare":"Segna come acquistato"}: ${escapeHtml(it.text)}"><span class="list-check" aria-hidden="true">${CAT?"＋":it.done?"✓":""}</span></button>
         <span class="list-thumb">${pic?`<img src="${escapeHtml(pic)}" alt="" loading="lazy" referrerpolicy="no-referrer">`:""}</span>
         <span class="list-text"><span class="li-name">${it.qty>1?`<b class="list-qty">${it.qty}×</b> `:""}${escapeHtml(it.text)}${it.size?` <span class="list-size">${escapeHtml(it.size)}</span>`:""}${fav?` <span class="list-fav" aria-label="preferito">★</span>`:""}${it.prio==="high"&&!it.done?` <span class="list-prio" aria-label="urgente">🔥</span>`:""}</span>${who||(it.done&&it.boughtAt)?`<span class="li-sub">${who}${it.done&&it.boughtAt?`<small class="list-when">✓ ${escapeHtml(whenLabel(it.boughtAt))}</small>`:""}</span>`:""}</span>
         <span class="list-price">${it.price?(balancesHidden?"••••":fmt(it.price*(it.qty||1))):""}</span>
@@ -3433,7 +3463,9 @@ function openListDetail(listId){
       }
       row.querySelector("img")?.addEventListener("error",e=>{ e.target.remove(); });
       row.setAttribute("aria-pressed",String(it.done));
-      const toggle=()=>{ if(TD&&it.repeat&&!it.done){ doneRepeating(it); return; } it.done=!it.done; if(it.done) markBought(list(),it); else unmarkBought(list(),it); save(); };
+      const toggle=()=>{ if(TD&&it.repeat&&!it.done){ doneRepeating(it); return; }
+        if(SHOP&&!it.always&&!it.next){ it.next=true; it.oneOff=false; it.done=false; save(); showToast(`🛒 “${it.text}” nella lista della spesa`); return; } // 1.62.0 — da Altri prodotti alla lista
+        it.done=!it.done; if(it.done) markBought(list(),it); else unmarkBought(list(),it); save(); };
       // v1.24.0 — Gesti: scorri a destra = carrello; scorri a sinistra = ✎ Modifica, ★ Preferito, Elimina
       // (uno swipe lungo elimina subito); tieni premuto = scheda del prodotto.
       const OPEN=-252;
@@ -3476,6 +3508,13 @@ function openListDetail(listId){
       const l=list();
       if(!l){ listDetailRefresh=null; close(); return; }
       node.querySelector("#listDetailTitle").textContent=`${l.emoji} ${l.name}`;
+      if(SHOP){ /* 1.62.0 — una volta per lista: quello che era da comprare in "Altri prodotti" passa nella lista della spesa;
+          i prodotti di Altri prodotti non hanno la ✓ (sono un elenco, non cose da prendere) */
+        let ch=false, k="noidue_shop162_"+l.id, first=false; try{ first=!localStorage.getItem(k); if(first) localStorage.setItem(k,"1"); }catch(e){}
+        l.items.forEach(i=>{ if(i.always||i.next) return;
+          if(i.done){ i.done=false; i.counted=""; ch=true; }
+          else if(first){ i.next=true; i.oneOff=false; ch=true; } });
+        if(ch) persist(); }
       const todo=l.items.filter(i=>!i.done&&passWho(i)), done=l.items.filter(i=>i.done&&passWho(i));
       const todoBox=node.querySelector("#listTodo"), doneBox=node.querySelector("#listDone");
       todoBox.innerHTML="";
@@ -3492,21 +3531,20 @@ function openListDetail(listId){
         const order=aisleKeys(), aisleOfItem=i=>{ const k=i.aisle||guessAisle(i.text); return order.includes(k)?k:"altro"; };
         const byAisle=its=>{ if(l.sortMode==="manual"){ its.forEach(it=>todoBox.appendChild(itemRow(it))); return; }
           order.forEach(key=>{ const g=its.filter(i=>aisleOfItem(i)===key); if(!g.length) return;
-            const a=aisleInfo(key), h=document.createElement("p"); h.className="list-aisle"; h.textContent=`${a.emoji} ${a.name}`; h.style.setProperty("--ac",aisleColor(a.key));
+            const a=aisleInfo(key), h=document.createElement("p"); h.className="list-aisle"; h.innerHTML=`<span>${a.emoji} ${escapeHtml(a.name)}</span><i>${g.length}</i>`; h.style.setProperty("--ac",aisleColor(a.key));
             todoBox.appendChild(h); g.forEach(it=>todoBox.appendChild(itemRow(it))); }); };
-        const sec=(txt,n,cls)=>{ const h=document.createElement("div"); h.className="list-section "+cls; h.innerHTML=`<b>${txt}</b><span>${n}</span>`; todoBox.appendChild(h); };
-        const once=todo.filter(i=>!i.always&&!i.next), always=todo.filter(i=>i.always), next=todo.filter(i=>!i.always&&i.next);
-        // 1.60.0 — in testa "Ricorrenti e prossima volta": prima le cose da prendere la prossima volta, poi i ricorrenti
-        // (per reparto); sotto, come prima, gli "Altri prodotti" da acquistare in generale.
-        sec("🔁 Ricorrenti e prossima volta",always.length+next.length,"ls-always");
-        if(next.length){ const h=document.createElement("p"); h.className="list-aisle ls-next-head"; h.textContent=`🔜 Prossima volta · ${next.length}`; h.style.setProperty("--ac","#D4A83A"); todoBox.appendChild(h); next.forEach(it=>todoBox.appendChild(itemRow(it))); }
-        if(always.length){ if(next.length){ const h=document.createElement("p"); h.className="list-aisle ls-next-head"; h.textContent=`🔁 Ricorrenti · ${always.length}`; h.style.setProperty("--ac","var(--emerald)"); todoBox.appendChild(h); } byAisle(always); }
-        if(!always.length&&!next.length){ const p=document.createElement("p"); p.className="list-section-empty"; p.textContent="Nessuno. Tieni premuto un prodotto per metterlo qui."; todoBox.appendChild(p); }
-        sec("🛒 Altri prodotti",once.length,"ls-once");
-        if(once.length){ const urg=once.filter(i=>i.prio==="high");
+        const sec=(txt,n,cls,sub="")=>{ const h=document.createElement("div"); h.className="list-section "+cls; h.innerHTML=`<div><b>${txt}</b>${sub?`<small>${sub}</small>`:""}</div><span>${n}</span>`; todoBox.appendChild(h); };
+        // 1.62.0 — Lista della spesa (ricorrenti + prossima volta, presi compresi: restano al loro posto con la ✓) e Altri prodotti
+        const lista=l.items.filter(i=>(i.always||i.next)&&passWho(i)), cat=l.items.filter(i=>!i.always&&!i.next&&passWho(i));
+        const presi=lista.filter(i=>i.done).length, daPrendere=lista.length-presi;
+        sec("🛒 Lista della spesa",lista.length?`${daPrendere} da prendere${presi?` · ${presi} ${presi===1?"preso":"presi"}`:""}`:"0","ls-list","🔁 ricorrenti e cose per la prossima volta");
+        if(lista.length){ const urg=lista.filter(i=>i.prio==="high"&&!i.done);
           if(urg.length){ const h=document.createElement("p"); h.className="list-aisle"; h.textContent=`🔥 Urgenti · ${urg.length}`; h.style.setProperty("--ac","var(--rust)"); todoBox.appendChild(h); urg.forEach(it=>todoBox.appendChild(itemRow(it))); }
-          byAisle(once.filter(i=>i.prio!=="high")); }
-        else { const p=document.createElement("p"); p.className="list-section-empty"; p.textContent="Niente di extra."; todoBox.appendChild(p); }
+          byAisle(lista.filter(i=>!(i.prio==="high"&&!i.done))); }
+        else { const p=document.createElement("p"); p.className="list-section-empty"; p.textContent="Vuota. Scrivi qui sopra cosa serve, o tocca ＋ su un prodotto qui sotto."; todoBox.appendChild(p); }
+        if(!shopOn){ sec("📦 Altri prodotti",cat.length,"ls-cat-sec","tocca ＋ per metterlo nella lista della spesa");
+          if(cat.length) byAisle(cat);
+          else { const p=document.createElement("p"); p.className="list-section-empty"; p.textContent="Nessuno."; todoBox.appendChild(p); } }
       } else if(!TD&&l.sortMode!=="manual"){
         // v1.49.0 — gli urgenti in cima, poi i reparti.
         const urg=todo.filter(i=>i.prio==="high");
@@ -3518,16 +3556,16 @@ function openListDetail(listId){
           const its=todo.filter(i=>i.prio!=="high"&&aisleOfItem(i)===key);
 
           if(!its.length) return;
-          const a=aisleInfo(key), h=document.createElement("p"); h.className="list-aisle"; h.textContent=`${a.emoji} ${a.name}`; h.style.setProperty("--ac",aisleColor(a.key));
+          const a=aisleInfo(key), h=document.createElement("p"); h.className="list-aisle"; h.innerHTML=`<span>${a.emoji} ${escapeHtml(a.name)}</span><i>${its.length}</i>`; h.style.setProperty("--ac",aisleColor(a.key));
           todoBox.appendChild(h); its.forEach(it=>todoBox.appendChild(itemRow(it)));
         });
       } else todo.slice().sort((a,b)=>(b.prio==="high")-(a.prio==="high")).forEach(it=>todoBox.appendChild(itemRow(it)));
-      doneBox.innerHTML=""; done.forEach(it=>doneBox.appendChild(itemRow(it)));
+      doneBox.innerHTML=""; if(!SHOP) done.forEach(it=>doneBox.appendChild(itemRow(it))); // 1.62.0 — nella Spesa i presi restano al loro posto con la ✓
       node.querySelector("#listEmpty").hidden=l.items.length>0;
       node.querySelector("#listGestureHint").hidden=!l.items.length||hintN>3;
       node.querySelector("#listDoneWrap").hidden=!done.length;
       const sum=arr=>arr.reduce((s,i)=>s+(i.price||0)*(i.qty||1),0);
-      const est=sum(todo), cart=sum(done);
+      const est=sum(SHOP?todo.filter(i=>i.always||i.next):todo), cart=sum(done);
       const parts=[]; if(est>0) parts.push(`Stima da comprare ${balancesHidden?"••••":fmt(est)}`); if(cart>0) parts.push(`acquistato ${balancesHidden?"••••":fmt(cart)}`);
       if(!TD&&est>0){ const np=todo.filter(i=>!i.price).length; if(np) parts.push(`${np} senza prezzo`); }
       if(SHOP){ const ym=todayISO().slice(0,7), mp=(l.purchases||[]).filter(p=>String(p.at).slice(0,7)===ym&&p.price>0); if(mp.length){ const s=mp.reduce((a,p)=>a+p.price*(p.qty||1),0); parts.push(`${MESI[Number(ym.slice(5,7))-1].toLowerCase()}: ${balancesHidden?"••••":fmt(s)} in prodotti`); } } /* 1.54.0 — NF5 */
@@ -3537,7 +3575,7 @@ function openListDetail(listId){
         if(TD){ const cnt=k=>l.items.filter(i=>!i.done&&(k==="all"||(k==="both"?(i.forWhom!=="a"&&i.forWhom!=="b"):i.forWhom===k))).length;
           f.innerHTML=[["all","Tutte"],["both","👫 Insieme"],["a",personName("a")],["b",personName("b")]].map(([k,lbl])=>`<button type="button" class="${k===tdWho?"on":""}" data-who="${k}" aria-pressed="${k===tdWho}">${escapeHtml(lbl)} <b>${cnt(k)}</b></button>`).join("");
           f.querySelectorAll("[data-who]").forEach(b=>b.addEventListener("click",()=>{ tdWho=b.dataset.who; try{ localStorage.setItem("noidue_todo_who",tdWho); }catch(e){} paint(); })); } }
-      { const all=l.items.filter(i=>!i.done).length, got=l.items.length-all;
+      { const pool=SHOP?l.items.filter(i=>i.always||i.next):l.items, all=pool.filter(i=>!i.done).length, got=pool.length-all;
         node.querySelector("#listShopBtn").hidden=TD||!l.items.length;
         node.querySelector("#shopBar").hidden=!shopOn;
         node.querySelector("#shopBarTxt").innerHTML=all?`<b>${all}</b> da prendere · ${got} ${got===1?"preso":"presi"}`:"<b>Tutto preso!</b>";
@@ -3547,9 +3585,10 @@ function openListDetail(listId){
       reg.hidden=!done.length;
       reg.textContent=`🧾 Registra come spesa (${done.length})`;
       const fixed=!!l.restockOnExit;
-      node.querySelector("#listDoneTitle").textContent=`✓ Acquistato · ${done.length}`;
+      node.querySelector("#listDoneTitle").textContent=SHOP?`✓ Presi · ${done.length}`:`✓ Acquistato · ${done.length}`;
       node.querySelector("#listDoneHint").hidden=!fixed;
-      node.querySelector("#listClearDone").textContent=fixed?"↩︎ Rimetti":"Togli";
+      if(SHOP) node.querySelector("#listDoneHint").textContent="Con “Fine spesa” (o uscendo dalla lista) i ricorrenti tornano da prendere, gli altri tornano in Altri prodotti; quelli aggiunti solo per questa volta spariscono.";
+      node.querySelector("#listClearDone").textContent=SHOP?"✓ Fine spesa":fixed?"↩︎ Rimetti":"Togli";
       node.querySelector("#listSortBtn").textContent=l.sortMode==="manual"?"🗂️ Per reparto":"↕︎ In ordine";
       const baseBtn=node.querySelector("#listBaseBtn"); baseBtn.hidden=!(l.template&&l.template.length);
       node.querySelector("#listGestureHint").hidden=true;
@@ -3568,7 +3607,7 @@ function openListDetail(listId){
     }
     /* Noi Due 1.16.0 — Pannello di aggiunta: bozza con quantità, prezzo, reparto e per chi.
        Il reparto segue quello che scrivi finché non ne scegli uno tu. */
-    const lc={qty:1,aisle:"",aisleManual:false,forWhom:"both",due:"",repeat:"",place:"once"};
+    const lc={qty:1,aisle:"",aisleManual:false,forWhom:"both",due:"",repeat:"",place:"next"};
     const sizeIn=node.querySelector("#lcSizeInput"), placeBox=node.querySelector("#lcPlace"), unitsBox=node.querySelector("#lcUnits");
     const more=node.querySelector("#lcMore"), qtyOut=node.querySelector("#lcQty");
     const picks=node.querySelector("#lcPicks"), urlIn=node.querySelector("#lcUrlInput"), composer=node.querySelector("#listComposer");
@@ -3578,11 +3617,11 @@ function openListDetail(listId){
     function afterKeyboard(fn){ const ae=document.activeElement; if(ae&&composer.contains(ae)&&ae.matches("input")){ ae.blur(); setTimeout(fn,320); } else fn(); }
     function lcPaint(){
       const typed=input.value.trim();
-      const dirty=!!typed||lc.qty>1||!!priceInput.value.trim()||!!urlIn.value.trim()||lc.aisleManual||lc.forWhom!=="both"||!!lc.due||!!lc.repeat||!!(sizeIn&&sizeIn.value.trim())||lc.place!=="once";
+      const dirty=!!typed||lc.qty>1||!!priceInput.value.trim()||!!urlIn.value.trim()||lc.aisleManual||lc.forWhom!=="both"||!!lc.due||!!lc.repeat||!!(sizeIn&&sizeIn.value.trim())||lc.place!=="next";
       /* 1.61.0 — quantità del prodotto e (nella Spesa) dove va: Altri prodotti / Ricorrente / Prossima volta */
       { const sr=node.querySelector(".lc-size-row"); if(sr) sr.hidden=TD; }
       if(placeBox){ placeBox.hidden=!SHOP;
-        if(SHOP) placeBox.innerHTML=`<span class="lc-place-lbl">Dove va</span>`+[["once","🛒","Altri prodotti"],["always","🔁","Ricorrente"],["next","🔜","Prossima volta"]]
+        if(SHOP) placeBox.innerHTML=`<span class="lc-place-lbl">Dove va</span>`+[["next","🛒","Lista, per questa volta"],["always","🔁","Lista, ricorrente"],["once","📦","Altri prodotti"]]
           .map(([k,em,lab])=>`<button type="button" class="chip${lc.place===k?" active":""}" data-lcplace="${k}"><span class="em">${em}</span>${lab}</button>`).join(""); }
       more.hidden=!dirty;
       composer.classList.toggle("open",dirty);
@@ -3661,17 +3700,26 @@ function openListDetail(listId){
       const label=name||"Carico il prodotto dal link…";
       const extra={price:price>0?Math.round(price*100)/100:null,url:url||"",forWhom:lc.forWhom};
       if(lc.aisleManual||(name&&lc.aisle)) extra.aisle=lc.aisleManual?lc.aisle:guessAisle(parseQty(label).text);
+      /* 1.62.0 — Spesa: se il prodotto c'è già in Altri prodotti, si sposta lui nella lista invece di farne un doppione */
+      if(SHOP&&name&&!url){ const k=historyKey(parseQty(name).text), there=list().items.find(i=>historyKey(parseQty(i.text).text)===k);
+        if(there&&(there.always||there.next)&&!there.done){ showToast(`“${there.text}” è già nella lista della spesa`); input.value=""; lcPaint(); return; }
+        if(there){ if(lc.place==="once"){ showToast(`“${there.text}” è già in Altri prodotti`); input.value=""; lcPaint(); return; }
+          there.done=false; there.counted=""; setItemPlace(list(),there,lc.place);
+          if(lc.qty>1) there.qty=lc.qty; if(sizeIn&&sizeIn.value.trim()) there.size=normSize(sizeIn.value);
+          lastAddedId=there.id; input.value=""; priceInput.value=""; urlIn.value=""; if(sizeIn) sizeIn.value="";
+          const rec=lc.place==="always"; Object.assign(lc,{qty:1,aisle:"",aisleManual:false,forWhom:"both",place:"next"}); save(); lcPaint();
+          showToast(`🛒 “${there.text}” nella lista della spesa${rec?" (ricorrente)":""}`); return; } }
       const it=newListItem(label,extra);
       if(lc.qty>1) it.qty=lc.qty;
       if(sizeIn&&sizeIn.value.trim()) it.size=normSize(sizeIn.value);
       list().items.push(it);
-      if(SHOP&&lc.place!=="once") setItemPlace(list(),it,lc.place);
+      if(SHOP) setItemPlace(list(),it,lc.place,{oneOff:lc.place==="next"});
       lastAddedId=it.id;
       const keepFocus=composer.contains(document.activeElement);
       input.value=""; priceInput.value=""; urlIn.value=""; if(sizeIn) sizeIn.value="";
-      Object.assign(lc,{qty:1,aisle:"",aisleManual:false,forWhom:"both",place:"once"});
+      Object.assign(lc,{qty:1,aisle:"",aisleManual:false,forWhom:"both",place:"next"});
       save(); lcPaint(); if(keepFocus) input.focus();
-      showToast(url&&!name?"Aggiunto: leggo il prodotto dal link…":`Aggiunto: ${it.qty>1?it.qty+"× ":""}${it.text}${it.size?" · "+it.size:""}${it.always?" · 🔁 ricorrente":it.next?" · 🔜 prossima volta":""}`);
+      showToast(url&&!name?"Aggiunto: leggo il prodotto dal link…":`Aggiunto: ${it.qty>1?it.qty+"× ":""}${it.text}${it.size?" · "+it.size:""}${SHOP?(it.always?" · 🔁 ricorrente":it.next?" · nella lista":" · 📦 in Altri prodotti"):""}`);
       if(url) enrichListItem(listId,it.id,url);
     }
     lcPaint();
@@ -3680,9 +3728,10 @@ function openListDetail(listId){
     function quickAdd(text,{aisle="",qty=1}={}){
       const l=list(); if(!l) return false;
       const k=historyKey(text), there=l.items.find(i=>historyKey(i.text)===k);
+      if(there&&SHOP&&!there.always&&!there.next){ toShopList(l,there); lastAddedId=there.id; save(); showToast(`🛒 “${there.text}” nella lista della spesa`); return true; }
       if(there&&!there.done){ showToast(`“${there.text}” è già in lista`); return false; }
       if(there&&there.done){ there.done=false; unmarkBought(l,there); lastAddedId=there.id; save(); showToast(`↩︎ “${there.text}” di nuovo da comprare`); return true; }
-      const it=newListItem(text,{aisle:aisle||guessAisle(text)}); if(qty>1) it.qty=qty;
+      const it=toShopList(l,newListItem(text,{aisle:aisle||guessAisle(text)})); if(qty>1) it.qty=qty;
       l.items.push(it); lastAddedId=it.id; save();
       if(navigator.vibrate) navigator.vibrate(10);
       showToast(`＋ ${it.qty>1?it.qty+"× ":""}${it.text}`);
@@ -3808,7 +3857,7 @@ function openListDetail(listId){
         if(og&&Number(og.quantita)>1) it.qty=Math.min(99,Math.round(Number(og.quantita)));
         if(og&&Number(og.prezzo)>0) it.price=Math.round(Number(og.prezzo)*100)/100/(it.qty||1);
         const k=normName(url||it.text); if(!k||existing.has(k)) return; existing.add(k);
-        l.items.push(it); if(url) toEnrich.push([it.id,url]); n++; });
+        l.items.push(toShopList(l,it)); if(url) toEnrich.push([it.id,url]); n++; });
       if(n) save();
       toEnrich.forEach(([id,url],i)=>setTimeout(()=>enrichListItem(listId,id,url),i*400));
       return n;
@@ -3823,13 +3872,13 @@ function openListDetail(listId){
     node.querySelector("#listSortBtn").addEventListener("click",()=>{ const l=list(); l.sortMode=l.sortMode==="manual"?"aisle":"manual"; save(); });
     node.querySelector("#listBaseBtn").addEventListener("click",()=>{ const n=addMany(list().template||[]); showToast(n?`Lista base: ${n} ${n===1?"articolo aggiunto":"articoli aggiunti"}`:"La lista base è già tutta in lista"); });
     node.querySelector("#listScanBtn").addEventListener("click",()=>openProductScan(item=>{
-      list().items.push({...newListItem(item.text||""),...item,qty:1,aisle:guessAisle(item.text),forWhom:"both"});
+      list().items.push(toShopList(list(),{...newListItem(item.text||""),...item,qty:1,aisle:guessAisle(item.text),forWhom:"both"}));
       save(); showToast("Aggiunto alla lista");
     }));
     [priceInput].forEach(el=>el.addEventListener("keydown",e=>{ if(e.key==="Enter"){ e.preventDefault(); add(); } }));
     node.querySelector("#listClearDone").addEventListener("click",()=>{ const l=list(), done=l.items.filter(i=>i.done);
       if(TD){ markDeleted(done.map(i=>i.id)); l.items=l.items.filter(i=>!i.done); save(); showToast(`Tolte ${done.length} ${done.length===1?"cosa fatta":"cose fatte"}`); return; }
-      if(l.restockOnExit){ recordPurchased(l,done); done.forEach(i=>{ i.done=false; i.counted=""; }); save(); showToast("Rimessi tutti da comprare"); return; }
+      if(l.restockOnExit){ recordPurchased(l,done); shopRestock(l,done); save(); showToast("Fine spesa: i ricorrenti tornano da prendere, gli altri in Altri prodotti"); return; }
       recordPurchased(l,done); markDeleted(done.map(i=>i.id)); l.items=l.items.filter(i=>!i.done); save(); showToast("Tolti gli acquistati dalla lista (restano in 🕘 Acquisti)"); });
     node.querySelector("#listFavBtn").addEventListener("click",()=>openDrawer("fav"));
     node.querySelector("#listTrashBtn").addEventListener("click",()=>openListTrash(listId,()=>{ if(node.isConnected) paint(); }));
@@ -3841,7 +3890,7 @@ function openListDetail(listId){
       const l=state.lists.find(x=>x.id===listId);
       if(!l||!l.restockOnExit) return;
       const done=l.items.filter(i=>i.done); if(!done.length) return;
-      recordPurchased(l,done); done.forEach(i=>{ i.done=false; i.counted=""; });
+      recordPurchased(l,done); shopRestock(l,done);
       persist(); renderCoupleLists();
     },400);
     node.querySelector("#listEditBtn").addEventListener("click",()=>{ close(); openListForm(listId); });
@@ -3870,7 +3919,7 @@ function openListDetail(listId){
           state.transactions.push({id:uid(),date:date||todayISO(),amount,type:"expense",name:`${l.name} – solo ${personName(who)}`,categoryId:listCategoryFor(l),
             accountId:payer==="joint"?payerAcc:payerAcc,toAccountId:null,note:its.map(label).join(", ").slice(0,500),split:{mode,pctA:50},groupId:l.groupId,listId:l.id});
         });
-        if(cur){ recordPurchased(cur,done); if(cur.restockOnExit) cur.items.forEach(i=>{ if(ids.has(i.id)){ i.done=false; i.counted=""; } }); else { markDeleted([...ids]); cur.items=cur.items.filter(i=>!ids.has(i.id)); } }
+        if(cur){ recordPurchased(cur,done); if(cur.restockOnExit) shopRestock(cur,cur.items.filter(i=>ids.has(i.id))); else { markDeleted([...ids]); cur.items=cur.items.filter(i=>!ids.has(i.id)); } }
         persist(); renderAll();
         showToast(missingPrice.length?`Registrata. Gli articoli solo di ${missingPrice.join(" e ")} non avevano prezzo: aggiungili a mano`:"Spesa registrata: articoli tolti dalla lista");
       };
@@ -3879,7 +3928,7 @@ function openListDetail(listId){
         // Solo articoli personali: si chiede solo chi ha pagato tramite il modulo, con importo personale.
         const who=personal[0].forWhom, amount=sum(personal);
         openAddTransaction(null,{split:{mode:"personal",pctA:50},name:`${l.name} – solo ${personName(who)}`,amount,categoryId:listCategoryFor(l),groupId:l.groupId,note:personal.map(label).join(", ").slice(0,500),
-          onSaved:t=>{ t.listId=listId; const cur=state.lists.find(x=>x.id===listId); if(cur){ recordPurchased(cur,done); if(cur.restockOnExit) cur.items.forEach(i=>{ if(ids.has(i.id)){ i.done=false; i.counted=""; } }); else { markDeleted([...ids]); cur.items=cur.items.filter(i=>!ids.has(i.id)); } } }});
+          onSaved:t=>{ t.listId=listId; const cur=state.lists.find(x=>x.id===listId); if(cur){ recordPurchased(cur,done); if(cur.restockOnExit) shopRestock(cur,cur.items.filter(i=>ids.has(i.id))); else { markDeleted([...ids]); cur.items=cur.items.filter(i=>!ids.has(i.id)); } } }});
         return;
       }
       const amount=sum(shared);
@@ -6736,8 +6785,8 @@ function dietaWeekNeeds(){
 function dietaPutInShopping(rows){
   const l=shoppingListForDiet(); if(!l){ showToast("Crea prima una lista 🛒 Spesa in Liste"); return -1; }
   let n=0; rows.forEach(r=>{ const k=normName(parseQty(r.prod).text), it=l.items.find(i=>normName(parseQty(i.text).text)===k);
-    if(it){ if(it.done||(it.qty||1)<r.qty){ it.done=false; it.qty=Math.max(it.qty||1,r.qty); n++; } }
-    else { const ni=newListItem(r.prod); ni.qty=r.qty; l.items.push(ni); n++; } });
+    if(it){ const wasCat=!it.always&&!it.next; if(it.done||wasCat||(it.qty||1)<r.qty){ it.done=false; it.qty=Math.max(it.qty||1,r.qty); toShopList(l,it); n++; } }
+    else { const ni=toShopList(l,newListItem(r.prod)); ni.qty=r.qty; l.items.push(ni); n++; } });
   if(n){ persist(); renderCoupleLists(); if(listDetailRefresh) listDetailRefresh(); }
   return n;
 }
